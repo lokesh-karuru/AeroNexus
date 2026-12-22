@@ -1,0 +1,210 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Aero Nexus — Administrator Sign In</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;overflow-x:hidden}
+    body{background:radial-gradient(at top right,#193254,#050c18 65%);color:#f1f5f9;font-family:Inter,sans-serif;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:20px}
+    .panel{width:100%;max-width:430px;padding:30px 28px;background:rgba(10,22,40,.62);border:1px solid rgba(56,189,248,.22);border-radius:20px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 24px 70px rgba(0,8,22,.45);animation:enter .28s ease}
+    .brand{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+    h1{font-size:22px;margin:0}
+    .badge{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#38bdf8;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.28);padding:4px 9px;border-radius:999px}
+    p,label{font-size:13px;color:#cbd5e1;line-height:1.5}
+    .subtitle{margin:6px 0 18px;color:#94a3b8}
+    label{display:block;margin-top:14px;font-weight:500}
+    .pw-wrap{position:relative}
+    input,button{width:100%;padding:12px 14px;border-radius:12px;font:inherit}
+    input{margin-top:6px;background:rgba(5,12,24,.75);border:1px solid rgba(148,163,184,.28);color:#f8fafc;outline:none;transition:border-color .2s,box-shadow .2s}
+    input:focus{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.15)}
+    .pw-wrap input{padding-right:46px}
+    .eye{position:absolute;right:4px;top:9px;width:38px;height:38px;padding:0;margin:0;display:grid;place-items:center;background:transparent;border:0;color:#94a3b8;cursor:pointer;border-radius:8px}
+    .eye:hover{color:#e2e8f0;background:rgba(255,255,255,.06);transform:none}
+    .submit-btn{margin-top:18px;background:linear-gradient(120deg,#0ea5e9,#0284c7);color:white;border:0;font-weight:600;cursor:pointer;transition:transform .2s,box-shadow .2s}
+    .submit-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 20px rgba(14,165,233,.3)}
+    .submit-btn:disabled{opacity:.5;cursor:not-allowed}
+    #message{color:#fda4af;min-height:18px;margin:14px 0 10px;font-size:12.5px}
+    #qr{max-width:220px;background:white;padding:12px;border-radius:12px;display:block;margin:12px auto}
+    a{color:#7dd3fc;font-size:13px;text-decoration:none}
+    a:hover{text-decoration:underline}
+    @keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    @media(max-width:480px){.panel{padding:24px 20px;border-radius:16px}}
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <div class="brand">
+      <h1>Aero <span style="color:#38bdf8">Nexus</span></h1>
+      <span class="badge">Admin Console</span>
+    </div>
+    <p class="subtitle" id="subtitle">Authorized administration access only.</p>
+
+    <form id="login" novalidate>
+      <label>
+        Email
+        <input id="email" type="email" autocomplete="username" placeholder="admin@example.com" required>
+      </label>
+      <label>
+        Password
+        <div class="pw-wrap">
+          <input id="password" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="6" required>
+          <button type="button" class="eye" id="togglePw" aria-label="Show password">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </label>
+      <button class="submit-btn" id="loginBtn">Sign In</button>
+    </form>
+
+    <form id="mfa" hidden>
+      <p id="instructions">Enter the code from your authenticator app.</p>
+      <img id="qr" alt="Authenticator enrollment QR code" hidden>
+      <label>
+        Authentication code
+        <input id="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+      </label>
+      <button class="submit-btn">Verify and Continue</button>
+    </form>
+
+    <p id="message" role="alert"></p>
+    <a href="/">← Home</a>
+  </main>
+
+  <script src="/supabase.js"></script>
+  <script>
+    let client, factor, config;
+    const $ = id => document.getElementById(id);
+
+    function failure(message) {
+      $('message').textContent = message || '';
+    }
+
+    $('togglePw').onclick = () => {
+      const pw = $('password');
+      const showing = pw.type === 'text';
+      pw.type = showing ? 'password' : 'text';
+      $('togglePw').setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+    };
+
+    async function loadConfig() {
+      if (config) return config;
+      const r = await fetch('/auth-config', { credentials: 'same-origin' });
+      if (!r.ok) throw new Error('Authentication is temporarily unavailable.');
+      config = await r.json();
+      if (config.mode === 'supabase') {
+        $('subtitle').textContent = 'Authorized administration · multi-factor authentication required';
+        client = supabase.createClient(config.url, config.key, {
+          auth: { storage: sessionStorage, storageKey: 'aero-admin-auth', persistSession: true, autoRefreshToken: true },
+        });
+      }
+      return config;
+    }
+
+    async function callSupabaseAdmin(url, token) {
+      const r = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: '{}',
+      });
+      if (r.status === 404) {
+        document.body.textContent = 'Not found';
+        throw new Error('Not found');
+      }
+      if (!r.ok) throw new Error('Service unavailable. Please try again.');
+      return r;
+    }
+
+    async function finishSupabase() {
+      const { data, error } = await client.auth.getSession();
+      if (error) throw error;
+      await callSupabaseAdmin('/admin/session', data.session.access_token);
+      location.replace('/admin/dashboard');
+    }
+
+    loadConfig().catch(err => failure(err.message));
+
+    $('login').onsubmit = async e => {
+      e.preventDefault();
+      const button = $('loginBtn');
+      const email = $('email').value.trim();
+      const password = $('password').value;
+
+      if (!email || !email.includes('@')) return failure('Please enter a valid email address.');
+      if (!password || password.length < 6) return failure('Password must be at least 6 characters.');
+
+      button.disabled = true;
+      failure('');
+
+      try {
+        const cfg = await loadConfig();
+        if (cfg.mode === 'local') {
+          const r = await fetch('/admin/login', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+          });
+          $('password').value = '';
+          if (r.status === 404) {
+            document.body.textContent = 'Not found';
+            return;
+          }
+          const data = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(data.error || 'Invalid administrator credentials.');
+          location.replace('/admin/dashboard');
+          return;
+        }
+
+        const { data, error } = await client.auth.signInWithPassword({ email, password });
+        $('password').value = '';
+        if (error) throw error;
+        await callSupabaseAdmin('/admin/eligibility', data.session.access_token);
+        const factors = await client.auth.mfa.listFactors();
+        if (factors.error) throw factors.error;
+        factor = factors.data.totp.find(f => f.status === 'verified')?.id;
+        if (!factor) {
+          for (const old of factors.data.all.filter(f => f.status === 'unverified')) {
+            await client.auth.mfa.unenroll({ factorId: old.id });
+          }
+          const enrolled = await client.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Aero Nexus Admin' });
+          if (enrolled.error) throw enrolled.error;
+          factor = enrolled.data.id;
+          $('qr').src = enrolled.data.totp.qr_code;
+          $('qr').hidden = false;
+          $('instructions').textContent = 'Scan this QR code with your authenticator app, then enter its six-digit code.';
+        }
+        $('login').hidden = true;
+        $('mfa').hidden = false;
+        $('code').focus();
+      } catch (err) {
+        failure(err.message);
+      } finally {
+        button.disabled = false;
+      }
+    };
+
+    $('mfa').onsubmit = async e => {
+      e.preventDefault();
+      const button = e.target.querySelector('button');
+      button.disabled = true;
+      failure('');
+      try {
+        const { error } = await client.auth.mfa.challengeAndVerify({ factorId: factor, code: $('code').value });
+        if (error) throw error;
+        await finishSupabase();
+      } catch (err) {
+        failure(err.message);
+      } finally {
+        button.disabled = false;
+      }
+    };
+  </script>
+</body>
+</html>

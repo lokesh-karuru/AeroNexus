@@ -1,0 +1,17 @@
+{
+    "version":  "2.0.0",
+    "tasks":  [
+                  {
+                      "label":  "Run website",
+                      "problemMatcher":  [
+
+                                         ],
+                      "command":  "node",
+                      "type":  "shell",
+                      "args":  [
+                                   "server.cjs"
+                               ],
+                      "isBackground":  true
+                  }
+              ]
+}

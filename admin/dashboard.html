@@ -1,0 +1,609 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Aero Nexus — Administration</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,sans-serif;background:radial-gradient(at top right,#10213a,#050c18 65%);color:#f1f5f9;min-height:100vh}
+    header{padding:18px 28px;background:rgba(10,22,40,.9);backdrop-filter:blur(14px);border-bottom:1px solid rgba(56,189,248,.18);display:flex;justify-content:space-between;gap:12px;align-items:center;position:sticky;top:0;z-index:20}
+    .header-left{display:flex;align-items:center;gap:12px;flex-shrink:0}
+    .header-right{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:nowrap}
+    .admin-tag{font-size:12px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+    h1{font-size:19px;margin:0;white-space:nowrap}
+    main{padding:24px;max-width:1440px;margin:auto}
+    .panel{padding:20px;background:rgba(10,22,40,.82);border:1px solid rgba(56,189,248,.18);border-radius:16px;margin-bottom:20px;backdrop-filter:blur(12px)}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+    .stat-card{padding:18px 20px;background:rgba(10,22,40,.82);border:1px solid rgba(56,189,248,.18);border-radius:16px}
+    .stat-label{font-size:12px;color:#94a3b8;font-weight:500}
+    .value{font-size:30px;font-weight:800;color:#38bdf8;margin-top:6px}
+    .value.ok{color:#34d399}
+    .value.warn{color:#fb7185}
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .filters{display:flex;flex-wrap:wrap;gap:6px}
+    .filter-btn{background:rgba(15,35,66,.75);border:1px solid rgba(148,163,184,.2);color:#cbd5e1;padding:7px 12px;font-size:12px;font-weight:600;border-radius:999px;cursor:pointer}
+    .filter-btn.active{background:#0284c7;border-color:#38bdf8;color:white}
+    p,small{color:#94a3b8;margin:6px 0}
+    button,input{font:inherit;border-radius:10px;padding:9px 13px}
+    button{background:#0284c7;color:white;border:0;cursor:pointer;font-size:12.5px;font-weight:600;transition:transform .18s,background .18s}
+    button:hover:not(:disabled){transform:translateY(-1px)}
+    button:disabled{opacity:.4;cursor:not-allowed}
+    button.danger{background:#be123c}
+    button.secondary{background:#1e293b;border:1px solid rgba(148,163,184,.25)}
+    .back-btn{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:10px;background:rgba(14,165,233,.14);border:1px solid rgba(56,189,248,.38);color:#7dd3fc;font-size:12.5px;font-weight:600;text-decoration:none;white-space:nowrap;backdrop-filter:blur(10px);transition:transform .18s,background .18s,border-color .18s,color .18s}
+    .back-btn:hover{background:rgba(14,165,233,.24);border-color:rgba(125,211,252,.7);color:#e0f2fe;transform:translateY(-1px)}
+    .back-btn svg{flex-shrink:0}
+    .icon-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:10px;background:rgba(15,35,66,.78);border:1px solid rgba(56,189,248,.28);color:#7dd3fc;backdrop-filter:blur(10px);transition:transform .18s,background .18s,border-color .18s,color .18s}
+    .icon-btn:hover:not(:disabled){background:rgba(14,165,233,.22);border-color:rgba(125,211,252,.65);color:#e0f2fe;transform:translateY(-1px)}
+    .modal-backdrop{position:fixed;inset:0;z-index:50;background:rgba(3,8,18,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px}
+    .modal-backdrop[hidden]{display:none}
+    .modal-card{width:100%;max-width:460px;max-height:92vh;overflow-y:auto;padding:24px 26px;background:rgba(10,22,40,.88);border:1px solid rgba(56,189,248,.28);border-radius:20px;box-shadow:0 28px 80px rgba(0,8,22,.6);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);animation:modalIn .2s ease}
+    @keyframes modalIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+    .modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .modal-head h2{margin:0;font-size:18px;display:flex;align-items:center;gap:8px;color:#f8fafc}
+    .modal-close{background:transparent;border:0;color:#94a3b8;width:32px;height:32px;padding:0;border-radius:8px;display:grid;place-items:center;cursor:pointer}
+    .modal-close:hover{background:rgba(255,255,255,.08);color:#f1f5f9;transform:none}
+    .current-email-box{padding:10px 13px;border-radius:12px;background:rgba(5,12,24,.65);border:1px solid rgba(56,189,248,.2);margin-bottom:16px;font-size:12.5px}
+    .current-email-label{color:#94a3b8;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;margin-bottom:3px}
+    .current-email-val{color:#7dd3fc;font-weight:600;word-break:break-all}
+    .settings-form label{display:block;font-size:12px;font-weight:500;color:#cbd5e1;margin-top:13px}
+    .settings-form input{display:block;width:100%;min-width:0;margin-top:6px;padding:11px 13px;border-radius:11px;background:rgba(5,12,24,.78);border:1px solid rgba(148,163,184,.28);color:#f8fafc;font-size:13px}
+    .settings-form input:focus{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.14)}
+    .pw-field{position:relative;margin-top:6px}
+    .pw-field input{margin-top:0;padding-right:44px}
+    .pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:34px;height:34px;padding:0;background:transparent;border:0;color:#94a3b8;border-radius:8px;display:grid;place-items:center;cursor:pointer}
+    .pw-eye:hover{color:#e2e8f0;background:rgba(255,255,255,.06);transform:translateY(-50%)}
+    .strength-wrap{margin-top:8px}
+    .strength-bars{display:flex;gap:5px;margin-bottom:5px}
+    .strength-bars span{height:3px;flex:1;border-radius:999px;background:rgba(148,163,184,.22);transition:background .2s}
+    .strength-bars .s-weak{background:#fb7185}
+    .strength-bars .s-fair{background:#fbbf24}
+    .strength-bars .s-good{background:#38bdf8}
+    .strength-bars .s-strong{background:#34d399}
+    .strength-text{font-size:11px;color:#94a3b8}
+    .field-hint{font-size:11px;color:#94a3b8;margin-top:4px;display:block}
+    .divider-line{border:0;border-top:1px solid rgba(56,189,248,.14);margin:16px 0 4px}
+    .settings-notice{margin-top:14px;padding:10px 12px;border-radius:10px;font-size:12.5px;line-height:1.45}
+    .settings-notice.error{background:rgba(190,18,60,.16);border:1px solid rgba(251,113,133,.3);color:#fecdd3}
+    .settings-notice.success{background:rgba(16,185,129,.16);border:1px solid rgba(110,231,183,.32);color:#a7f3d0}
+    .settings-notice[hidden]{display:none}
+    .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+    .modal-actions button{min-width:110px}
+    input{background:rgba(5,12,24,.8);color:white;border:1px solid #334155;min-width:220px;max-width:100%;outline:none}
+    input:focus{border-color:#38bdf8}
+    .table{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    table{width:100%;border-collapse:collapse;font-size:12.5px}
+    td,th{text-align:left;padding:10px 8px;border-bottom:1px solid rgba(25,50,84,.8)}
+    td:nth-child(4),td:nth-child(7),th{white-space:nowrap}
+    th{color:#94a3b8;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600}
+    .pill.online{background:rgba(16,185,129,.16);color:#6ee7b7}
+    .pill.offline{background:rgba(148,163,184,.14);color:#cbd5e1}
+    .pill.suspended{background:rgba(244,63,94,.16);color:#fda4af}
+    .pill.admin{background:rgba(56,189,248,.16);color:#7dd3fc}
+    .pill.user{background:rgba(148,163,184,.12);color:#cbd5e1}
+    #message{color:#fda4af;font-size:13px;min-height:18px}
+    #notification{color:#6ee7b7;font-size:13px;min-height:18px}
+    .events-list{list-style:none;padding:0;margin:0;font-size:12.5px;max-height:360px;overflow-y:auto}
+    .events-list li{padding:9px 10px;border-bottom:1px solid rgba(25,50,84,.65);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .ev-time{color:#94a3b8;font-variant-numeric:tabular-nums;font-size:12px;min-width:155px}
+    .ev-action{font-weight:600;color:#7dd3fc}
+    .ev-action.warn{color:#fda4af}
+    .ev-action.ok{color:#6ee7b7}
+    .ev-detail{color:#cbd5e1}
+    h2{font-size:16px;margin:0 0 14px}
+    .empty{color:#94a3b8;text-align:center;padding:24px}
+    @media(max-width:1100px){.admin-tag{display:none}}
+    @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:600px){
+      main{padding:12px}
+      .stats{grid-template-columns:1fr 1fr;gap:8px}
+      .stat-card,.panel{padding:14px}
+      header{padding:14px 16px;flex-wrap:wrap}
+      .admin-tag{display:none}
+      .value{font-size:24px}
+      input{min-width:0;width:100%}
+      .ev-time{min-width:0}
+      .header-right{width:100%;flex-wrap:wrap;gap:8px}
+      .back-btn{padding:8px 11px;font-size:12px}
+    }
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <h1>Aero <span style="color:#38bdf8">Nexus</span> · Admin Console</h1>
+    </div>
+    <div class="header-right">
+      <span class="admin-tag" id="adminEmail"></span>
+      <a href="/admin/open-dashboard" class="back-btn" id="backDashboard">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5"/>
+          <path d="m12 19-7-7 7-7"/>
+        </svg>
+        <span>Back to Dashboard</span>
+      </a>
+      <button id="refreshBtn" class="secondary" type="button">Refresh</button>
+      <button id="settingsBtn" class="icon-btn" type="button" aria-label="Admin Settings" title="Admin Settings">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+      <button id="logout" class="danger" type="button">Logout</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="notification" role="status" aria-live="polite"></p>
+    <p id="message" role="alert"></p>
+
+    <section class="stats">
+      <div class="stat-card"><div class="stat-label">Registered Users</div><div class="value" id="total">—</div></div>
+      <div class="stat-card"><div class="stat-label">Active Accounts</div><div class="value ok" id="active">—</div></div>
+      <div class="stat-card"><div class="stat-label">Online Now</div><div class="value" id="online">—</div></div>
+      <div class="stat-card"><div class="stat-label">Suspended</div><div class="value warn" id="suspended">—</div></div>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <h2 style="margin:0">Registered Users</h2>
+        <div class="filters" role="group" aria-label="Filter by status">
+          <button type="button" class="filter-btn active" data-filter="all">All</button>
+          <button type="button" class="filter-btn" data-filter="active">Active</button>
+          <button type="button" class="filter-btn" data-filter="online">Online</button>
+          <button type="button" class="filter-btn" data-filter="suspended">Suspended</button>
+        </div>
+        <input id="search" aria-label="Search users" placeholder="Search name or email...">
+      </div>
+
+      <div class="table">
+        <table>
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Account Status</th>
+              <th>Created</th>
+              <th>Last Login</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="users"></tbody>
+        </table>
+      </div>
+      <p><small>Passwords and credentials are never stored in plaintext or exposed here. Presence reflects heartbeats within the last 90 seconds; refreshes every 5 seconds.</small></p>
+    </section>
+
+    <section class="panel">
+      <h2>Login Activity &amp; Audit Log</h2>
+      <ul id="events" class="events-list"></ul>
+    </section>
+  </main>
+
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="settingsTitle">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+          </svg>
+          Admin Settings
+        </h2>
+        <button type="button" class="modal-close" id="settingsClose" aria-label="Close settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="current-email-box">
+        <div class="current-email-label">Current Admin Email</div>
+        <div class="current-email-val" id="currentAdminEmail">—</div>
+      </div>
+
+      <form id="settingsForm" class="settings-form" novalidate>
+        <label>
+          New Admin Email (optional)
+          <input id="newAdminEmail" type="email" autocomplete="email" placeholder="Leave blank to keep current email">
+        </label>
+
+        <label>
+          New Password (optional)
+          <div class="pw-field">
+            <input id="newAdminPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Minimum 6 characters">
+            <button type="button" class="pw-eye" data-toggle="newAdminPassword" aria-label="Show new password">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="strength-wrap">
+            <div class="strength-bars" aria-hidden="true">
+              <span id="sb1"></span><span id="sb2"></span><span id="sb3"></span><span id="sb4"></span>
+            </div>
+            <span class="strength-text" id="strengthText">Minimum 6 characters; 10+ with uppercase, numbers &amp; symbols recommended.</span>
+          </div>
+        </label>
+
+        <label>
+          Confirm New Password
+          <div class="pw-field">
+            <input id="confirmAdminPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Re-enter new password">
+            <button type="button" class="pw-eye" data-toggle="confirmAdminPassword" aria-label="Show confirm password">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </label>
+
+        <hr class="divider-line">
+
+        <label>
+          Current Password <span style="color:#fb7185">*</span>
+          <div class="pw-field">
+            <input id="currentAdminPassword" type="password" autocomplete="current-password" required placeholder="Required to authorize changes">
+            <button type="button" class="pw-eye" data-toggle="currentAdminPassword" aria-label="Show current password">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <span class="field-hint">Updating credentials will sign out all active admin sessions immediately.</span>
+        </label>
+
+        <p id="settingsNotice" class="settings-notice" role="alert" hidden></p>
+
+        <div class="modal-actions">
+          <button type="button" id="settingsCancel" class="secondary">Cancel</button>
+          <button type="submit" id="settingsSave">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/supabase.js"></script>
+  <script>
+    let client, users = [], latest = 0, busy = false, statusFilter = 'all';
+    const $ = id => document.getElementById(id);
+
+    async function api(url, options = {}) {
+      const response = await fetch(url, {
+        credentials: 'same-origin',
+        ...options,
+        headers: { 'Content-Type': 'application/json', ...options.headers },
+      });
+      if (response.status === 404) {
+        location.replace('/admin/login');
+        throw new Error('Session expired or access revoked.');
+      }
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Request failed');
+      return data;
+    }
+
+    function actionClass(action) {
+      if (action.includes('fail') || action.includes('denied') || action.includes('suspend') || action.includes('blocked')) return 'warn';
+      if (action.includes('login') || action.includes('session') || action.includes('register') || action.includes('reactivate')) return 'ok';
+      return '';
+    }
+
+    function renderUsers() {
+      const needle = $('search').value.trim().toLowerCase();
+      const filtered = users.filter(u => {
+        if (statusFilter === 'active' && u.suspended) return false;
+        if (statusFilter === 'online' && (!u.online || u.suspended)) return false;
+        if (statusFilter === 'suspended' && !u.suspended) return false;
+        if (!needle) return true;
+        return ((u.name || '') + ' ' + (u.email || '')).toLowerCase().includes(needle);
+      });
+
+      const tbody = $('users');
+      tbody.replaceChildren();
+
+      if (!filtered.length) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 7;
+        td.className = 'empty';
+        td.textContent = 'No matching accounts found.';
+        tr.append(td);
+        tbody.append(tr);
+        return;
+      }
+
+      for (const user of filtered) {
+        const row = document.createElement('tr');
+
+        const nameTd = document.createElement('td');
+        nameTd.textContent = user.name || '—';
+        row.append(nameTd);
+
+        const emailTd = document.createElement('td');
+        emailTd.textContent = user.email;
+        row.append(emailTd);
+
+        const roleTd = document.createElement('td');
+        const rolePill = document.createElement('span');
+        rolePill.className = 'pill ' + (user.role === 'admin' ? 'admin' : 'user');
+        rolePill.textContent = user.role === 'admin' ? 'Admin' : 'User';
+        roleTd.append(rolePill);
+        row.append(roleTd);
+
+        const statusTd = document.createElement('td');
+        const statusPill = document.createElement('span');
+        if (user.suspended) {
+          statusPill.className = 'pill suspended';
+          statusPill.textContent = 'Suspended';
+        } else if (user.online) {
+          statusPill.className = 'pill online';
+          statusPill.textContent = 'Online';
+        } else {
+          statusPill.className = 'pill offline';
+          statusPill.textContent = 'Active · Offline';
+        }
+        statusTd.append(statusPill);
+        row.append(statusTd);
+
+        const createdTd = document.createElement('td');
+        createdTd.textContent = user.created_at ? new Date(user.created_at).toLocaleDateString() : '—';
+        row.append(createdTd);
+
+        const loginTd = document.createElement('td');
+        loginTd.textContent = user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : 'Never';
+        row.append(loginTd);
+
+        const actionTd = document.createElement('td');
+        const button = document.createElement('button');
+        button.textContent = user.role === 'admin' ? 'Protected' : (user.suspended ? 'Reactivate' : 'Suspend');
+        if (!user.suspended && user.role !== 'admin') button.className = 'danger';
+        button.disabled = user.role === 'admin';
+        button.onclick = async () => {
+          if (!confirm((user.suspended ? 'Reactivate ' : 'Suspend ') + user.email + '?')) return;
+          button.disabled = true;
+          try {
+            await api('/admin/api/account', {
+              method: 'POST',
+              body: JSON.stringify({ id: user.id, suspended: !user.suspended }),
+            });
+            $('notification').textContent = (user.suspended ? 'Reactivated ' : 'Suspended ') + user.email + '.';
+            await refresh();
+          } catch (e) {
+            $('message').textContent = e.message;
+            button.disabled = false;
+          }
+        };
+        actionTd.append(button);
+        row.append(actionTd);
+
+        tbody.append(row);
+      }
+    }
+
+    function renderEvents(events) {
+      const list = $('events');
+      list.replaceChildren();
+      if (!events.length) {
+        const li = document.createElement('li');
+        li.className = 'empty';
+        li.textContent = 'No activity recorded yet.';
+        list.append(li);
+        return;
+      }
+      for (const event of events) {
+        const li = document.createElement('li');
+
+        const time = document.createElement('span');
+        time.className = 'ev-time';
+        time.textContent = new Date(event.created_at).toLocaleString();
+
+        const action = document.createElement('span');
+        action.className = 'ev-action ' + actionClass(event.action || '');
+        action.textContent = event.action;
+
+        const actor = users.find(u => u.id === event.actor)?.email || (event.actor ? event.actor : 'Anonymous');
+        const target = event.target && event.target !== event.actor
+          ? (users.find(u => u.id === event.target)?.email || event.target)
+          : '';
+
+        const detail = document.createElement('span');
+        detail.className = 'ev-detail';
+        detail.textContent = actor + (target ? ' → ' + target : '') + (event.details ? ' · ' + event.details : '');
+
+        li.append(time, action, detail);
+        list.append(li);
+      }
+    }
+
+    async function refresh() {
+      if (busy) return;
+      busy = true;
+      try {
+        const data = await api('/admin/api/overview');
+        users = data.users || [];
+        const stats = data.stats || {};
+        $('total').textContent = stats.total ?? users.length;
+        $('active').textContent = stats.active ?? users.filter(u => !u.suspended).length;
+        $('online').textContent = stats.online ?? users.filter(u => u.online && !u.suspended).length;
+        $('suspended').textContent = stats.suspended ?? users.filter(u => u.suspended).length;
+        if (data.currentAdmin?.email) {
+          $('adminEmail').textContent = data.currentAdmin.email;
+          $('currentAdminEmail').textContent = data.currentAdmin.email;
+        }
+        renderUsers();
+        const events = data.events || [];
+        renderEvents(events);
+        const recent = events.filter(e => e.id > latest && (e.action === 'user.login' || e.action === 'user.register'));
+        if (latest && recent.length) {
+          $('notification').textContent = recent.length + ' new account event' + (recent.length === 1 ? '' : 's') + ' recorded.';
+        }
+        latest = events[0]?.id || latest;
+        $('message').textContent = '';
+      } catch (e) {
+        $('message').textContent = e.message;
+      } finally {
+        busy = false;
+      }
+    }
+
+    $('search').oninput = renderUsers;
+    $('refreshBtn').onclick = refresh;
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        statusFilter = btn.dataset.filter;
+        renderUsers();
+      };
+    });
+
+    $('logout').onclick = async () => {
+      try {
+        await api('/admin/logout', { method: 'POST', body: '{}' });
+        if (client) await client.auth.signOut();
+        location.replace('/admin/login');
+      } catch (e) {
+        $('message').textContent = e.message;
+      }
+    };
+
+    // ---- Admin Settings Modal ----
+    function showSettingsNotice(text, isError = true) {
+      const el = $('settingsNotice');
+      if (!text) { el.hidden = true; el.textContent = ''; return; }
+      el.hidden = false;
+      el.className = 'settings-notice ' + (isError ? 'error' : 'success');
+      el.setAttribute('role', isError ? 'alert' : 'status');
+      el.textContent = text;
+    }
+
+    function updateStrength(pw) {
+      const bars = [$('sb1'), $('sb2'), $('sb3'), $('sb4')];
+      bars.forEach(b => b.className = '');
+      if (!pw) {
+        $('strengthText').textContent = 'Minimum 6 characters; 10+ with uppercase, numbers & symbols recommended.';
+        return;
+      }
+      const score = [
+        pw.length >= 6,
+        pw.length >= 10 || (/[a-z]/.test(pw) && /[A-Z]/.test(pw)),
+        /\d/.test(pw),
+        /[^A-Za-z0-9]/.test(pw),
+      ].filter(Boolean).length;
+      const cls = score <= 1 ? 's-weak' : score === 2 ? 's-fair' : score === 3 ? 's-good' : 's-strong';
+      const labels = ['Very weak — add length or variety', 'Weak — consider uppercase, numbers & symbols', 'Fair — add a symbol or extra length for stronger security', 'Good password strength', 'Strong password'];
+      for (let i = 0; i < score; i++) bars[i].className = cls;
+      $('strengthText').textContent = pw.length < 6 ? 'Too short — at least 6 characters required.' : labels[score];
+    }
+
+    function openSettings() {
+      $('settingsForm').reset();
+      $('newAdminPassword').type = 'password';
+      $('confirmAdminPassword').type = 'password';
+      $('currentAdminPassword').type = 'password';
+      updateStrength('');
+      showSettingsNotice('');
+      $('settingsSave').disabled = false;
+      $('settingsSave').textContent = 'Save Changes';
+      $('currentAdminEmail').textContent = $('adminEmail').textContent || '—';
+      $('settingsModal').hidden = false;
+      $('newAdminEmail').focus();
+    }
+
+    function closeSettings() {
+      $('settingsModal').hidden = true;
+      $('settingsForm').reset();
+      showSettingsNotice('');
+    }
+
+    $('settingsBtn').onclick = openSettings;
+    $('settingsClose').onclick = closeSettings;
+    $('settingsCancel').onclick = closeSettings;
+    $('settingsModal').onclick = e => { if (e.target === $('settingsModal')) closeSettings(); };
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !$('settingsModal').hidden) closeSettings();
+    });
+    $('newAdminPassword').oninput = e => updateStrength(e.target.value);
+
+    document.querySelectorAll('.pw-eye').forEach(btn => {
+      btn.onclick = () => {
+        const input = $(btn.dataset.toggle);
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.innerHTML = show
+          ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="m3 3 18 18"/></svg>'
+          : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+        btn.setAttribute('aria-label', (show ? 'Hide ' : 'Show ') + btn.dataset.toggle.replace(/Admin|([A-Z])/g, ' $1').trim().toLowerCase());
+      };
+    });
+
+    $('settingsForm').onsubmit = async e => {
+      e.preventDefault();
+      showSettingsNotice('');
+
+      const newEmail = $('newAdminEmail').value.trim();
+      const newPassword = $('newAdminPassword').value;
+      const confirmPassword = $('confirmAdminPassword').value;
+      const currentPassword = $('currentAdminPassword').value;
+      const currentEmail = ($('adminEmail').textContent || '').trim().toLowerCase();
+
+      if (!currentPassword) return showSettingsNotice('Please enter your current password to save changes.');
+      if (!newEmail && !newPassword) return showSettingsNotice('Enter a new email address or a new password to update.');
+      if (newEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(newEmail)) return showSettingsNotice('Please enter a valid email address.');
+      if (newEmail && newEmail.toLowerCase() === currentEmail && !newPassword) return showSettingsNotice('That is already your current email address.');
+      if (newPassword && newPassword.length < 6) return showSettingsNotice('New password must be at least 6 characters.');
+      if (newPassword && newPassword !== confirmPassword) return showSettingsNotice('New password and confirmation do not match.');
+
+      const saveBtn = $('settingsSave');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving…';
+      try {
+        const res = await fetch('/admin/api/settings', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ newEmail, newPassword, confirmPassword, currentPassword }),
+        });
+        if (res.status === 404) {
+          location.replace('/admin/login');
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Could not update credentials.');
+
+        showSettingsNotice('Credentials updated successfully. All active sessions have been signed out — redirecting to login…', false);
+        $('currentAdminPassword').value = '';
+        $('newAdminPassword').value = '';
+        $('confirmAdminPassword').value = '';
+        setTimeout(() => location.replace(data.redirect || '/admin/login'), 900);
+      } catch (err) {
+        showSettingsNotice(err.message);
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Changes';
+      }
+    };
+
+    (async () => {
+      try {
+        const config = await fetch('/auth-config', { credentials: 'same-origin' }).then(r => r.json());
+        if (config.mode === 'supabase') {
+          client = supabase.createClient(config.url, config.key, {
+            auth: { storage: sessionStorage, storageKey: 'aero-admin-auth', persistSession: true, autoRefreshToken: true },
+          });
+          client.auth.onAuthStateChange((event, session) => {
+            if (event === 'TOKEN_REFRESHED' && session) {
+              setTimeout(() => api('/admin/session', {
+                method: 'POST',
+                headers: { Authorization: 'Bearer ' + session.access_token },
+                body: '{}',
+              }).catch(e => $('message').textContent = e.message), 0);
+            }
+          });
+        }
+        await refresh();
+        setInterval(refresh, 5000);
+      } catch (e) {
+        $('message').textContent = e.message;
+      }
+    })();
+  </script>
+</body>
+</html>

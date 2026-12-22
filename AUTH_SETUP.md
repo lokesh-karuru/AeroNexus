@@ -1,0 +1,13 @@
+# Supabase authentication setup
+
+The RBAC integration also requires [ADMIN_SETUP.md](./ADMIN_SETUP.md): apply both database migrations and configure the server-only service-role key before using normal or admin login. Account status checks now apply to all authenticated users.
+
+1. Create a Supabase project. In its SQL editor, run `supabase/schema.sql` once. Existing users can be backfilled separately if needed. The table uses RLS; users can only read their own row and update their name and avatar URL.
+2. Copy `.env.example` to `.env`. Set `SUPABASE_URL` to the project URL and `SUPABASE_PUBLISHABLE_KEY` to the public publishable key (or legacy anon key). Never use a secret or service-role key. Restart `npm start` after editing.
+3. In Authentication, enable Email and email confirmation. Set the Site URL to your deployment origin and add `http://127.0.0.1:3000/operations.html` and your production `https://YOUR-DOMAIN/operations.html` to redirect URLs. Use an HTTPS origin in production and configure an appropriate SMTP provider.
+4. Enable Google in Authentication > Sign In / Providers. In Google Cloud, configure the OAuth consent screen and web client; add Supabase's displayed callback URL to its authorized redirect URIs. Enter the Google client ID and secret in Supabase, never in this project. Add your app origin to the authorized JavaScript origins if required by Google.
+5. Run `npm install` and `npm start`. Open http://127.0.0.1:3000. Password recovery and signup verification use PKCE; open emailed links in the same browser where the request was initiated.
+
+The operations UI is a client-side simulation; the HTML and simulated datasets are not confidential. The session gate controls the UI, not access to static assets. Real operational data or privileged actions must be served by a backend with server-side authorization and RLS, not by trusting client UI roles. No roles are assigned from user-editable metadata. Profile access is enforced by RLS. Browser sessions use Supabase-managed browser storage, not HttpOnly cookies; use a server-side session architecture before deploying where a stricter token-storage threat model is required. A deployment must serve only the explicit public routes configured in `server.cjs` and run behind HTTPS. The development server listens on localhost.
+
+Before production, provide actual terms and link them from signup; no terms document was supplied. Verify signup/confirmation, reset, OAuth, persistence and logout against your configured project and SMTP. Supabase rate limits and password policies should be configured in the dashboard.

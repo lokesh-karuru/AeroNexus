@@ -1,0 +1,3120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AeroNexus | SkyElite — Private Jets</title>
+
+    <!-- Google Fonts: Orbitron & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- React 18 & ReactDOM 18 -->
+    <script
+      crossorigin
+      src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"
+    ></script>
+    <script
+      crossorigin
+      src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"
+    ></script>
+    <script>
+      window.react = window.React;
+    </script>
+
+    <!-- Lucide React UMD -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide-react@0.468.0/dist/umd/lucide-react.min.js"></script>
+
+    <!-- Babel Standalone -->
+    <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.2/babel.min.js"></script>
+
+    <style>
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        margin: 0;
+        overflow-x: hidden;
+      }
+
+      /* ==================================
+         RED CURTAIN INTRO
+      ================================== */
+
+      #opening {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      .curtain {
+        position: absolute;
+        top: 0;
+        width: 50.5%;
+        height: 100%;
+        background: repeating-linear-gradient(
+          90deg,
+          #350009 0%,
+          #79001c 5%,
+          #e52b54 10%,
+          #fa6684 13%,
+          #9c092c 18%,
+          #42000c 24%,
+          #260006 29%
+        );
+        box-shadow: inset 0 0 80px #120004;
+      }
+
+      .curtain::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to bottom,
+          #15000566,
+          transparent 30%,
+          transparent 75%,
+          #15000599
+        );
+      }
+
+      .curtain-left {
+        left: 0;
+        border-right: 3px solid #ff4269;
+        animation: leftOpen 2.8s cubic-bezier(.76, 0, .24, 1) forwards;
+        animation-delay: 1s;
+      }
+
+      .curtain-right {
+        right: 0;
+        border-left: 3px solid #ff4269;
+        animation: rightOpen 2.8s cubic-bezier(.76, 0, .24, 1) forwards;
+        animation-delay: 1s;
+      }
+
+      @keyframes leftOpen {
+        0%, 15% { transform: translateX(0); }
+        100% { transform: translateX(-100%); }
+      }
+
+      @keyframes rightOpen {
+        0%, 15% { transform: translateX(0); }
+        100% { transform: translateX(100%); }
+      }
+
+      .intro-logo {
+        position: absolute;
+        z-index: 5;
+        width: 100%;
+        top: 50%;
+        left: 0;
+        transform: translateY(-50%);
+        padding: 0 16px;
+        text-align: center;
+        color: #f2f8ff;
+        font-family: 'Orbitron', sans-serif;
+        font-size: clamp(25px, 6vw, 65px);
+        font-weight: 800;
+        letter-spacing: 5px;
+        text-shadow: 0 0 25px red;
+        animation: introFade 3.5s forwards;
+      }
+
+      .intro-logo span {
+        color: #ff4169;
+        margin-left: 0.2em;
+      }
+
+      .intro-logo p {
+        font-family: 'Inter', sans-serif;
+        font-size: 10px;
+        font-weight: 500;
+        letter-spacing: 4px;
+        margin-top: 18px;
+        color: #ffd0db;
+      }
+
+      @keyframes introFade {
+        0%, 55% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .curtain-left,
+        .curtain-right,
+        .intro-logo {
+          animation-duration: 1ms;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- RED CURTAINS INTRO -->
+    <div id="opening">
+      <div class="curtain curtain-left"></div>
+      <div class="curtain curtain-right"></div>
+
+      <div class="intro-logo">
+        AERO <span>NEXUS</span>
+        <p>INTELLIGENT AIRPORT OPERATIONS</p>
+      </div>
+    </div>
+
+    <!-- ISOLATED FLIGHT MAP HTML SOURCE -->
+    <textarea id="flight-map-source" style="display: none;" aria-hidden="true">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Halden Stories — Discover stories across North America</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Source+Sans+3:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #F6F3EA;
+      --ink: #1C1A17;
+      --ink-secondary: #3B3731;
+      --terracotta: #C35933;
+      --sans: 'Source Sans 3', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+      --s: 1;
+      --bleed-left: 0px;
+      --bleed-top: 0px;
+      --bleed-w: 1440px;
+      --bleed-h: 810px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #grid-video {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 2px;
+      height: 2px;
+      opacity: 0.001;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .app {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: var(--paper);
+    }
+
+    .stage {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 1440px;
+      height: 810px;
+      transform: translate(-50%, -50%) scale(var(--s));
+      transform-origin: center center;
+      overflow: visible;
+    }
+
+    .map-layer {
+      position: absolute;
+      inset: 0;
+      width: 1440px;
+      height: 810px;
+      overflow: visible;
+      will-change: transform;
+    }
+
+    .map-visuals {
+      position: absolute;
+      inset: 0;
+      width: 1440px;
+      height: 810px;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .region-photos {
+      position: absolute;
+      inset: 0;
+      width: 1440px;
+      height: 810px;
+      pointer-events: none;
+      overflow: visible;
+    }
+
+    .region-photo-wrap {
+      position: absolute;
+      inset: 0;
+      width: 1440px;
+      height: 810px;
+      opacity: 0;
+      will-change: opacity;
+      pointer-events: none;
+    }
+
+    .region-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #map-svg {
+      position: absolute;
+      inset: 0;
+      width: 1440px;
+      height: 810px;
+      overflow: visible;
+      display: block;
+    }
+
+    .map-ink-line,
+    .map-lake-line {
+      fill: none;
+      stroke: var(--ink);
+      stroke-width: 1.4px;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+      pointer-events: none;
+    }
+
+    .map-hit {
+      fill: transparent;
+      stroke: none;
+      cursor: pointer;
+      pointer-events: all;
+    }
+
+    .map-dots {
+      position: absolute;
+      inset: 0;
+      width: 1440px;
+      height: 810px;
+      pointer-events: none;
+    }
+
+    .zone-dot-btn {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      transform: translate(-50%, -50%);
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      outline: none;
+      padding: 0;
+    }
+
+    .zone-dot-halo {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: rgba(195, 89, 51, 0.35);
+      pointer-events: none;
+      animation: dotPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    .zone-dot-core {
+      position: relative;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--terracotta);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+      box-shadow: 0 0 0 1.5px rgba(246, 243, 234, 0.75);
+    }
+
+    .zone-dot-btn.is-active .zone-dot-halo,
+    .zone-dot-btn.is-active .zone-dot-core {
+      opacity: 0;
+      transform: scale(0.4);
+      pointer-events: none;
+    }
+
+    @keyframes dotPulse {
+      0% { transform: scale(1); opacity: 0.65; }
+      75% { transform: scale(2.45); opacity: 0; }
+      100% { transform: scale(2.45); opacity: 0; }
+    }
+
+    .active-ring-btn {
+      position: absolute;
+      width: 112px;
+      height: 112px;
+      transform: translate(-50%, -50%);
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      outline: none;
+      padding: 0;
+      z-index: 6;
+    }
+
+    .active-ring-pop {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center center;
+    }
+
+    .active-ring-disc {
+      position: relative;
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: var(--paper);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(28, 26, 23, 0.14);
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 2;
+    }
+
+    .active-ring-btn:hover .active-ring-disc {
+      transform: scale(1.06);
+    }
+
+    .active-ring-plus {
+      width: 16px;
+      height: 16px;
+      position: relative;
+    }
+
+    .active-ring-plus::before,
+    .active-ring-plus::after {
+      content: '';
+      position: absolute;
+      background: var(--ink);
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .active-ring-plus::before { width: 14px; height: 1.5px; }
+    .active-ring-plus::after { width: 1.5px; height: 14px; }
+
+    .active-ring-svg {
+      position: absolute;
+      inset: 0;
+      width: 112px;
+      height: 112px;
+      overflow: visible;
+      pointer-events: none;
+      animation: spin14 14s linear infinite;
+    }
+
+    .active-ring-text {
+      font-family: var(--mono);
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      fill: var(--paper);
+      paint-order: stroke;
+      stroke: rgba(28, 26, 23, 0.55);
+      stroke-width: 2.4px;
+      stroke-linejoin: round;
+    }
+
+    @keyframes spin14 {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .intro-block {
+      position: absolute;
+      left: 60px;
+      top: 219px;
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    .intro-eyebrow {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      color: var(--ink-secondary);
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .intro-headline {
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: 54px;
+      line-height: 50px;
+      letter-spacing: -0.022em;
+      color: var(--ink);
+      margin-bottom: 22px;
+    }
+
+    .intro-headline .accent {
+      color: var(--terracotta);
+    }
+
+    .intro-copy {
+      font-family: var(--mono);
+      font-weight: 400;
+      font-size: 13.2px;
+      line-height: 24px;
+      color: var(--ink-secondary);
+    }
+
+    .coords-block {
+      position: absolute;
+      right: 60px;
+      top: 46px;
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 10.2px;
+      line-height: 17px;
+      letter-spacing: 0.06em;
+      color: var(--ink-secondary);
+      z-index: 8;
+      pointer-events: none;
+    }
+
+    .coords-active {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .zone-panel {
+      position: absolute;
+      right: 60px;
+      top: 443px;
+      z-index: 9;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .zone-heading {
+      font-family: var(--mono);
+      font-size: 10.2px;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      color: var(--ink-secondary);
+      margin-bottom: 14px;
+      margin-right: 28px;
+      text-transform: uppercase;
+    }
+
+    .zone-list-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+    }
+
+    .zone-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .zone-item-btn {
+      background: transparent;
+      border: 0;
+      font-family: var(--mono);
+      font-weight: 400;
+      font-size: 25px;
+      line-height: 45px;
+      color: var(--ink);
+      cursor: pointer;
+      text-align: right;
+      padding: 0;
+      transition: color 0.25s ease;
+      outline: none;
+    }
+
+    .zone-item-btn:hover,
+    .zone-item-btn:focus-visible,
+    .zone-item-btn.is-active {
+      color: var(--terracotta);
+    }
+
+    .zone-ruler {
+      position: relative;
+      width: 14px;
+      height: 230px;
+      margin-top: -2px;
+      flex-shrink: 0;
+    }
+
+    .zone-ruler-track {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 1px;
+      height: 230px;
+      background: rgba(28, 26, 23, 0.22);
+    }
+
+    .zone-ruler-ticks {
+      position: absolute;
+      inset: 0;
+    }
+
+    .zone-tick {
+      position: absolute;
+      right: 0;
+      height: 1px;
+      background: rgba(28, 26, 23, 0.3);
+    }
+
+    .zone-tick.is-major {
+      width: 9px;
+      background: rgba(28, 26, 23, 0.52);
+    }
+
+    .zone-tick.is-minor {
+      width: 5px;
+    }
+
+    .zone-ruler-marker {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 14px;
+      height: 3px;
+      background: var(--terracotta);
+      transform: translateY(22px);
+      will-change: transform;
+    }
+
+    .mobile-chips {
+      display: none;
+    }
+
+    .story-layer {
+      position: absolute;
+      left: var(--bleed-left);
+      top: var(--bleed-top);
+      width: var(--bleed-w);
+      height: var(--bleed-h);
+      pointer-events: none;
+      z-index: 20;
+      overflow: visible;
+      will-change: transform;
+    }
+
+    .story-layer.is-open {
+      pointer-events: auto;
+    }
+
+    .story-strip {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 72px;
+      height: 100%;
+      z-index: 5;
+      border-right: 1px solid rgba(28, 26, 23, 0.14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 44px;
+      background: rgba(246, 243, 234, 0.18);
+      pointer-events: auto;
+    }
+
+    .back-btn {
+      background: var(--paper);
+      border: 1px solid rgba(28, 26, 23, 0.18);
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+      outline: none;
+    }
+
+    .back-btn:hover,
+    .back-btn:focus-visible {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper);
+    }
+
+    .slider-viewport {
+      position: absolute;
+      left: 72px;
+      top: 0;
+      right: 0;
+      height: 100%;
+      overflow: hidden;
+      background: var(--paper);
+      touch-action: pan-y;
+    }
+
+    @media (pointer: fine) {
+      .slider-viewport.is-interactive {
+        cursor: none;
+      }
+      .slider-viewport.is-interactive * {
+        cursor: none;
+      }
+    }
+
+    .slider-track {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: row;
+      will-change: transform;
+    }
+
+    .story-slide {
+      display: flex;
+      flex-direction: row;
+      height: 100%;
+      flex-shrink: 0;
+    }
+
+    .story-photo-panel {
+      position: relative;
+      height: 100%;
+      overflow: hidden;
+      background: #1C1A17;
+      flex-shrink: 0;
+    }
+
+    .story-photo-inner {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      will-change: transform, clip-path;
+      transform-origin: center center;
+    }
+
+    .story-photo-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .story-card {
+      position: relative;
+      height: 100%;
+      padding: 46px 50px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .story-card-top {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .story-counter {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+    }
+
+    .story-counter-line {
+      position: relative;
+      width: 84px;
+      height: 1px;
+      background: currentColor;
+      opacity: 0.28;
+    }
+
+    .story-counter-fill {
+      position: absolute;
+      left: 0;
+      top: -0.5px;
+      height: 2px;
+      background: currentColor;
+      opacity: 1;
+    }
+
+    .story-portrait-frame {
+      width: 240px;
+      aspect-ratio: 3 / 2;
+      overflow: hidden;
+      background: rgba(28, 26, 23, 0.15);
+      position: relative;
+    }
+
+    .story-portrait-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .story-card-body-group {
+      position: relative;
+      z-index: 2;
+      max-width: 440px;
+    }
+
+    .story-eyebrow {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      opacity: 0.78;
+      margin-bottom: 12px;
+    }
+
+    .story-city {
+      font-family: var(--mono);
+      font-weight: 600;
+      font-size: 42px;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    .story-desc {
+      font-family: var(--sans);
+      font-weight: 400;
+      font-size: 17px;
+      line-height: 1.48;
+      opacity: 0.92;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .story-card-bottom {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-top: 20px;
+    }
+
+    .card-badge {
+      position: relative;
+      width: 90px;
+      height: 90px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .card-badge-disc {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid currentColor;
+      opacity: 0.9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .card-badge-plus {
+      width: 12px;
+      height: 12px;
+      position: relative;
+    }
+
+    .card-badge-plus::before,
+    .card-badge-plus::after {
+      content: '';
+      position: absolute;
+      background: currentColor;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .card-badge-plus::before { width: 12px; height: 1.5px; }
+    .card-badge-plus::after { width: 1.5px; height: 12px; }
+
+    .card-badge-svg {
+      position: absolute;
+      inset: 0;
+      width: 90px;
+      height: 90px;
+      overflow: visible;
+      animation: spin14 14s linear infinite;
+    }
+
+    .card-badge-text {
+      font-family: var(--mono);
+      font-size: 8px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      fill: currentColor;
+    }
+
+    .card-region-outline {
+      position: absolute;
+      right: 26px;
+      bottom: 24px;
+      width: 186px;
+      height: 152px;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.22;
+    }
+
+    .card-region-outline svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      display: block;
+    }
+
+    .card-region-outline path {
+      fill: currentColor;
+      fill-opacity: 0.14;
+      stroke: currentColor;
+      stroke-width: 1.3px;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .drag-cursor {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 100;
+      box-shadow: 0 8px 26px rgba(28, 26, 23, 0.18);
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.75);
+      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .drag-cursor.is-visible {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .drag-cursor.is-pressed {
+      transform: translate(-50%, -50%) scale(0.84);
+    }
+
+    @media (pointer: coarse) {
+      .drag-cursor { display: none !important; }
+    }
+
+    .stagger-item {
+      will-change: transform, opacity;
+    }
+
+    .mobile-story-bar {
+      display: none;
+    }
+
+    @media (max-width: 900px), (orientation: portrait) and (max-width: 1024px) {
+      .stage {
+        position: absolute;
+        inset: 0;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        transform: none !important;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .map-layer {
+        position: relative;
+        inset: auto;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+      }
+
+      .intro-block {
+        position: relative;
+        left: auto;
+        top: auto;
+        padding: 22px 20px 26px;
+        z-index: 10;
+        background: linear-gradient(
+          to bottom,
+          #F6F3EA 0%,
+          #F6F3EA 74%,
+          rgba(246, 243, 234, 0) 100%
+        );
+      }
+
+      .intro-eyebrow {
+        font-size: 10px;
+        margin-bottom: 10px;
+      }
+
+      .intro-headline {
+        font-size: clamp(32px, 8.2vw, 44px);
+        line-height: 0.96;
+        margin-bottom: 12px;
+      }
+
+      .intro-copy {
+        font-size: 12px;
+        line-height: 19px;
+      }
+
+      .intro-copy br {
+        display: none;
+      }
+
+      .coords-block {
+        top: 22px;
+        right: 20px;
+        font-size: 9px;
+        line-height: 14px;
+      }
+
+      .coords-fixed {
+        display: none;
+      }
+
+      .map-visuals {
+        position: relative;
+        inset: auto;
+        flex: 1 1 auto;
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        overflow: visible;
+        pointer-events: auto;
+      }
+
+      .map-mobile-fit {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1440px;
+        height: 810px;
+        transform-origin: center center;
+      }
+
+      .zone-panel {
+        display: none;
+      }
+
+      .mobile-chips {
+        position: relative;
+        z-index: 12;
+        display: flex;
+        flex-direction: row;
+        gap: 10px;
+        padding: 14px 20px calc(18px + env(safe-area-inset-bottom, 0px));
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+        background: linear-gradient(
+          to top,
+          #F6F3EA 0%,
+          #F6F3EA 72%,
+          rgba(246, 243, 234, 0) 100%
+        );
+      }
+
+      .mobile-chips::-webkit-scrollbar {
+        display: none;
+      }
+
+      .mobile-chip {
+        flex: 0 0 auto;
+        border: 1px solid rgba(28, 26, 23, 0.2);
+        background: var(--paper);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 10px 18px;
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+        white-space: nowrap;
+      }
+
+      .mobile-chip.is-active {
+        background: var(--terracotta);
+        border-color: var(--terracotta);
+        color: var(--paper);
+      }
+
+      .story-layer {
+        position: fixed;
+        inset: 0;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100vw !important;
+        height: 100dvh !important;
+        background: var(--paper);
+      }
+
+      .story-strip {
+        display: none;
+      }
+
+      .mobile-story-bar {
+        display: flex;
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        z-index: 30;
+        padding: 14px 16px;
+        justify-content: space-between;
+        align-items: center;
+        pointer-events: none;
+      }
+
+      .mobile-story-bar .back-btn {
+        pointer-events: auto;
+        box-shadow: 0 4px 14px rgba(28, 26, 23, 0.14);
+      }
+
+      .slider-viewport {
+        left: 0;
+        width: 100%;
+        height: 100%;
+      }
+
+      .story-slide {
+        width: 100vw !important;
+        height: 100%;
+        flex-direction: column;
+      }
+
+      .story-photo-panel {
+        width: 100% !important;
+        height: 42% !important;
+      }
+
+      .story-card {
+        width: 100% !important;
+        height: 58% !important;
+        padding: 20px 22px calc(20px + env(safe-area-inset-bottom, 0px));
+      }
+
+      .story-card-top {
+        gap: 14px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .story-portrait-frame {
+        width: 108px;
+        order: 2;
+      }
+
+      .story-counter {
+        order: 1;
+        font-size: 11px;
+        gap: 8px;
+      }
+
+      .story-counter-line {
+        width: 44px;
+      }
+
+      .story-eyebrow {
+        font-size: 9.5px;
+        margin-bottom: 6px;
+      }
+
+      .story-city {
+        font-size: 28px;
+        margin-bottom: 8px;
+      }
+
+      .story-desc {
+        font-size: 14.5px;
+        line-height: 1.4;
+      }
+
+      .story-card-bottom {
+        margin-top: 8px;
+      }
+
+      .card-badge {
+        width: 68px;
+        height: 68px;
+      }
+
+      .card-badge-svg {
+        width: 68px;
+        height: 68px;
+      }
+
+      .card-badge-disc {
+        width: 34px;
+        height: 34px;
+      }
+
+      .card-region-outline {
+        width: 120px;
+        height: 98px;
+        right: 14px;
+        bottom: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <video
+    id="grid-video"
+    src="https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/efc53bc3-598a-4b28-b2a1-e72355301bac.mp4"
+    muted
+    playsinline
+    loop
+    autoplay
+    preload="auto"
+  ></video>
+
+  <div class="app" id="app">
+    <div class="stage" id="stage">
+      <section class="map-layer" id="map-layer" aria-label="North America Climate Stories Map">
+        <div class="intro-block" id="intro-block">
+          <div class="intro-eyebrow">HALDEN STORIES</div>
+          <h1 class="intro-headline">
+            Discover <span class="accent">stories</span><br />
+            across North<br />
+            America
+          </h1>
+          <p class="intro-copy">
+            Five regions, five people cutting<br />
+            carbon where they live and work.<br />
+            Hover a zone to look closer, then<br />
+            open the story behind it.
+          </p>
+        </div>
+
+        <div class="coords-block" id="coords-block">
+          <div class="coords-active" id="coords-active">41° 35' 12" N, 93° 37' 15" W</div>
+          <div class="coords-fixed">48° 21' 36" N, 100° 27' 12" W</div>
+        </div>
+
+        <div class="map-visuals" id="map-visuals">
+          <div class="map-mobile-fit" id="map-mobile-fit">
+            <div class="region-photos" id="region-photos"></div>
+
+            <svg id="map-svg" viewBox="0 0 1440 810" overflow="visible" aria-hidden="true">
+              <defs id="map-defs">
+                <mask id="lake-mask" maskUnits="userSpaceOnUse" x="-600" y="-400" width="2640" height="1610">
+                  <rect x="-600" y="-400" width="2640" height="1610" fill="#ffffff" />
+                  <g id="lake-mask-shapes"></g>
+                </mask>
+              </defs>
+              <g id="map-lines-masked" mask="url(#lake-mask)"></g>
+              <g id="map-lakes"></g>
+              <g id="map-hit-areas"></g>
+            </svg>
+
+            <div class="map-dots" id="map-dots"></div>
+          </div>
+        </div>
+
+        <aside class="zone-panel" aria-label="Choose zone">
+          <div class="zone-heading">CHOOSE ZONE</div>
+          <div class="zone-list-row">
+            <ul class="zone-list" id="zone-list"></ul>
+            <div class="zone-ruler" aria-hidden="true">
+              <div class="zone-ruler-track"></div>
+              <div class="zone-ruler-ticks" id="zone-ruler-ticks"></div>
+              <div class="zone-ruler-marker" id="zone-ruler-marker"></div>
+            </div>
+          </div>
+        </aside>
+
+        <nav class="mobile-chips" id="mobile-chips" aria-label="Choose zone"></nav>
+      </section>
+
+      <section class="story-layer" id="story-layer" aria-label="Regional Climate Stories" aria-hidden="true">
+        <div class="story-strip" id="story-strip">
+          <button class="back-btn" id="back-btn" type="button" aria-label="Back to map">‹ Back</button>
+        </div>
+
+        <div class="mobile-story-bar">
+          <button class="back-btn" id="mobile-back-btn" type="button" aria-label="Back to map">‹ Back</button>
+        </div>
+
+        <div class="slider-viewport" id="slider-viewport">
+          <div class="slider-track" id="slider-track"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="drag-cursor" id="drag-cursor" aria-hidden="true">‹ DRAG ›</div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const clockDummy = document.createElement('div');
+      clockDummy.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;opacity:0;pointer-events:none;';
+      document.body.appendChild(clockDummy);
+      const masterClock = clockDummy.animate(
+        [{ transform: 'translateX(0px)' }, { transform: 'translateX(1px)' }],
+        { duration: 86400000, iterations: Infinity, fill: 'both' }
+      );
+
+      function clockNow() {
+        const t = masterClock.currentTime;
+        return typeof t === 'number' && Number.isFinite(t) ? t : performance.now();
+      }
+
+      const STILL_GRID_URL =
+        'https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/1571669e-4604-4c0d-9e0d-5e50b819d55d.jpg';
+
+      const STILL_CELLS = {
+        west:      [0,    0,   766, 862],
+        midwest:   [786,  0,   765, 862],
+        south:     [1571, 0,   765, 862],
+        northeast: [0,    880, 766, 864],
+        canada:    [786,  880, 765, 864],
+      };
+
+      const VIDEO_CELLS = {
+        west:      [0,    0,   545, 615],
+        midwest:   [558,  0,   546, 615],
+        south:     [1117, 0,   546, 615],
+        northeast: [0,    626, 545, 617],
+        canada:    [558,  626, 546, 617],
+      };
+
+      const ZONES = [
+        {
+          id: 'midwest',
+          name: 'Midwest',
+          city: 'Des Moines',
+          coords: '41° 35\' 12" N, 93° 37\' 15" W',
+          dot: [808, 482],
+          cardBg: '#2F55D4',
+          cardInk: '#F6F3EA',
+          portraitUrl: 'https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/a72ef465-56f3-46e7-b441-8628db42c855.jpg',
+          body: 'Mapping soil carbon across Polk County watersheds, where cover crops and prairie strips turn row farmland into living sponges.',
+        },
+        {
+          id: 'canada',
+          name: 'Canada',
+          city: 'Québec',
+          coords: '46° 48\' 50" N, 71° 12\' 28" W',
+          dot: [668, 238],
+          cardBg: '#23201C',
+          cardInk: '#F6F3EA',
+          portraitUrl: 'https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/39c763e2-0cef-4ad2-ae51-fa174d35220d.jpg',
+          body: 'Following river-basin engineers modernizing northern hydro spillways for heavier spring thaws and shifting boreal runoff.',
+        },
+        {
+          id: 'west',
+          name: 'West',
+          city: 'Sacramento',
+          coords: '38° 34\' 54" N, 121° 29\' 40" W',
+          dot: [599, 492],
+          cardBg: '#C35933',
+          cardInk: '#F6F3EA',
+          portraitUrl: 'https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/91ef8d93-34e6-4167-93f5-db69e2be5c22.jpg',
+          body: 'Tracking groundwater recharge basins across the Central Valley, banking winter floodwaters beneath orchards for dry summers.',
+        },
+        {
+          id: 'south',
+          name: 'South',
+          city: 'Austin',
+          coords: '30° 16\' 02" N, 97° 44\' 35" W',
+          dot: [814, 626],
+          cardBg: '#1F4A35',
+          cardInk: '#F6F3EA',
+          portraitUrl: 'https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/b28bb368-0471-49a1-bb89-82fbd7898009.jpg',
+          body: 'Inside community microgrids pairing rooftop solar with battery storage to keep neighborhood cooling centers running through grid peaks.',
+        },
+        {
+          id: 'northeast',
+          name: 'Northeast',
+          city: 'Portland',
+          coords: '43° 39\' 33" N, 70° 15\' 19" W',
+          dot: [1022, 463],
+          cardBg: '#D99A2B',
+          cardInk: '#1C1A17',
+          portraitUrl: 'https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/eb40a5b6-5553-4d6a-8681-5dc064fbfbc4.jpg',
+          body: 'Documenting working-waterfront crews retrofitting Gulf of Maine fishing piers and tidal turbines for rising storm surges.',
+        },
+      ];
+
+      const ZONE_BY_ID = Object.fromEntries(ZONES.map((z, idx) => [z.id, { ...z, index: idx }]));
+
+      const CENSUS_REGIONS = {
+        west: new Set(['02', '04', '06', '08', '16', '30', '32', '35', '41', '49', '53', '56']),
+        midwest: new Set(['17', '18', '19', '20', '26', '27', '29', '31', '38', '39', '46', '55']),
+        south: new Set(['01', '05', '10', '11', '12', '13', '21', '22', '24', '28', '37', '40', '45', '47', '48', '51', '54']),
+        northeast: new Set(['09', '23', '25', '33', '34', '36', '42', '44', '50']),
+      };
+
+      const DEG = Math.PI / 180;
+      const PHI1 = 29.5 * DEG;
+      const PHI2 = 45.5 * DEG;
+      const LAM0 = -106 * DEG;
+
+      const LCC_N =
+        Math.log(Math.cos(PHI1) / Math.cos(PHI2)) /
+        Math.log(Math.tan(Math.PI / 4 + PHI2 / 2) / Math.tan(Math.PI / 4 + PHI1 / 2));
+      const LCC_F = (Math.cos(PHI1) * Math.pow(Math.tan(Math.PI / 4 + PHI1 / 2), LCC_N)) / LCC_N;
+
+      function projectRawLCC(lonDeg, latDeg) {
+        let lon = lonDeg;
+        if (lon > 40) lon -= 360;
+        const lat = Math.max(-80, Math.min(89.5, latDeg));
+        const phi = lat * DEG;
+        const lam = lon * DEG;
+        const rho = LCC_F / Math.pow(Math.tan(Math.PI / 4 + phi / 2), LCC_N);
+        const theta = LCC_N * (lam - LAM0);
+        return [rho * Math.sin(theta), rho * Math.cos(theta)];
+      }
+
+      const FIT_ANCHORS = [
+        { lon: -122.77, lat: 49.00, tx: 539,  ty: 343 },
+        { lon: -117.16, lat: 32.72, tx: 539,  ty: 600 },
+        { lon: -80.80,  lat: 25.13, tx: 1009, ty: 733 },
+        { lon: -66.95,  lat: 44.81, tx: 1107, ty: 402 },
+      ];
+
+      function solveSimilarityFit(anchors) {
+        const ata = Array.from({ length: 4 }, () => [0, 0, 0, 0]);
+        const atb = [0, 0, 0, 0];
+
+        const addEq = (row, rhs) => {
+          for (let i = 0; i < 4; i++) {
+            atb[i] += row[i] * rhs;
+            for (let j = 0; j < 4; j++) {
+              ata[i][j] += row[i] * row[j];
+            }
+          }
+        };
+
+        for (const pt of anchors) {
+          const [rx, ry] = projectRawLCC(pt.lon, pt.lat);
+          addEq([rx, -ry, 1, 0], pt.tx);
+          addEq([ry,  rx, 0, 1], pt.ty);
+        }
+
+        const M = ata.map((r, i) => [...r, atb[i]]);
+        for (let col = 0; col < 4; col++) {
+          let pivot = col;
+          for (let row = col + 1; row < 4; row++) {
+            if (Math.abs(M[row][col]) > Math.abs(M[pivot][col])) pivot = row;
+          }
+          [M[col], M[pivot]] = [M[pivot], M[col]];
+          const div = M[col][col];
+          for (let j = col; j < 5; j++) M[col][j] /= div;
+          for (let row = 0; row < 4; row++) {
+            if (row === col) continue;
+            const factor = M[row][col];
+            for (let j = col; j < 5; j++) M[row][j] -= factor * M[col][j];
+          }
+        }
+        return { a: M[0][4], b: M[1][4], tx: M[2][4], ty: M[3][4] };
+      }
+
+      const SIM = solveSimilarityFit(FIT_ANCHORS);
+
+      function projectPoint(lon, lat) {
+        const [rx, ry] = projectRawLCC(lon, lat);
+        return [
+          SIM.a * rx - SIM.b * ry + SIM.tx,
+          SIM.b * rx + SIM.a * ry + SIM.ty,
+        ];
+      }
+
+      function decodeTopoArcs(topology) {
+        const tr = topology.transform;
+        return topology.arcs.map((arc) => {
+          let x = 0;
+          let y = 0;
+          return arc.map((pt) => {
+            x += pt[0];
+            y += pt[1];
+            const lon = tr ? x * tr.scale[0] + tr.translate[0] : x;
+            const lat = tr ? y * tr.scale[1] + tr.translate[1] : y;
+            return [lon, lat];
+          });
+        });
+      }
+
+      function rawArcEndpoints(topology) {
+        return topology.arcs.map((arc) => {
+          let x = 0;
+          let y = 0;
+          let sx = 0;
+          let sy = 0;
+          for (let i = 0; i < arc.length; i++) {
+            x += arc[i][0];
+            y += arc[i][1];
+            if (i === 0) {
+              sx = x;
+              sy = y;
+            }
+          }
+          return { start: `${sx},${sy}`, end: `${x},${y}` };
+        });
+      }
+
+      function collectRingsFromGeom(geom, outRings) {
+        if (!geom) return;
+        if (geom.type === 'Polygon') {
+          for (const r of geom.arcs) outRings.push(r);
+        } else if (geom.type === 'MultiPolygon') {
+          for (const poly of geom.arcs) {
+            for (const r of poly) outRings.push(r);
+          }
+        } else if (geom.type === 'GeometryCollection') {
+          for (const g of geom.geometries) collectRingsFromGeom(g, outRings);
+        }
+      }
+
+      function mergeRegionArcs(topology, geometries, endpoints) {
+        const rings = [];
+        for (const g of geometries) collectRingsFromGeom(g, rings);
+
+        const counts = new Map();
+        const usages = [];
+        for (const ring of rings) {
+          for (const signedIdx of ring) {
+            const id = signedIdx >= 0 ? signedIdx : ~signedIdx;
+            counts.set(id, (counts.get(id) || 0) + 1);
+            usages.push({ id, signedIdx });
+          }
+        }
+
+        const boundaryArcs = [];
+        const seen = new Set();
+        for (const u of usages) {
+          if (counts.get(u.id) === 1 && !seen.has(u.id)) {
+            seen.add(u.id);
+            boundaryArcs.push(u);
+          }
+        }
+
+        const fragmentsByStart = new Map();
+        const fragmentsByEnd = new Map();
+        const frags = boundaryArcs.map((u, idx) => {
+          const ep = endpoints[u.id];
+          const forward = u.signedIdx >= 0;
+          const start = forward ? ep.start : ep.end;
+          const end = forward ? ep.end : ep.start;
+          const frag = { idx, signedIdx: u.signedIdx, start, end, used: false };
+          if (!fragmentsByStart.has(start)) fragmentsByStart.set(start, []);
+          fragmentsByStart.get(start).push(frag);
+          if (!fragmentsByEnd.has(end)) fragmentsByEnd.set(end, []);
+          fragmentsByEnd.get(end).push(frag);
+          return frag;
+        });
+
+        const stitchedRings = [];
+        for (const f of frags) {
+          if (f.used) continue;
+          f.used = true;
+          const seq = [f.signedIdx];
+          const ringStart = f.start;
+          let curEnd = f.end;
+
+          let guard = 0;
+          while (curEnd !== ringStart && guard++ < 20000) {
+            const candidates = fragmentsByStart.get(curEnd);
+            let next = candidates && candidates.find((c) => !c.used);
+            if (next) {
+              next.used = true;
+              seq.push(next.signedIdx);
+              curEnd = next.end;
+            } else {
+              const revCandidates = fragmentsByEnd.get(curEnd);
+              const rev = revCandidates && revCandidates.find((c) => !c.used);
+              if (!rev) break;
+              rev.used = true;
+              seq.push(~rev.signedIdx);
+              curEnd = rev.start;
+            }
+          }
+          stitchedRings.push(seq);
+        }
+
+        return { boundaryArcs, stitchedRings };
+      }
+
+      function stitchSignedRingCoords(ringArcs, decodedArcs) {
+        const coords = [];
+        for (const signedIdx of ringArcs) {
+          const id = signedIdx >= 0 ? signedIdx : ~signedIdx;
+          const arc = decodedArcs[id];
+          if (!arc || !arc.length) continue;
+          const forward = signedIdx >= 0;
+          const startK = coords.length === 0 ? 0 : 1;
+          if (forward) {
+            for (let i = startK; i < arc.length; i++) coords.push(arc[i]);
+          } else {
+            for (let i = arc.length - 1 - startK; i >= 0; i--) coords.push(arc[i]);
+          }
+        }
+        return coords;
+      }
+
+      function projectLonLatRing(ring) {
+        const out = [];
+        let prevLon = null;
+        for (let i = 0; i < ring.length; i++) {
+          let lon = ring[i][0];
+          const lat = ring[i][1];
+          if (lon > 40) lon -= 360;
+          if (prevLon !== null) {
+            while (lon - prevLon > 180) lon -= 360;
+            while (lon - prevLon < -180) lon += 360;
+          }
+          prevLon = lon;
+          out.push(projectPoint(lon, lat));
+        }
+        return out;
+      }
+
+      function sqDistToSeg(p, a, b) {
+        let x = a[0];
+        let y = a[1];
+        let dx = b[0] - x;
+        let dy = b[1] - y;
+        if (dx !== 0 || dy !== 0) {
+          const t = ((p[0] - x) * dx + (p[1] - y) * dy) / (dx * dx + dy * dy);
+          if (t > 1) {
+            x = b[0];
+            y = b[1];
+          } else if (t > 0) {
+            x += dx * t;
+            y += dy * t;
+          }
+        }
+        dx = p[0] - x;
+        dy = p[1] - y;
+        return dx * dx + dy * dy;
+      }
+
+      function simplifyRDP(pts, eps) {
+        if (pts.length <= 2) return pts;
+        const eps2 = eps * eps;
+        const keep = new Uint8Array(pts.length);
+        keep[0] = 1;
+        keep[pts.length - 1] = 1;
+        const stack = [[0, pts.length - 1]];
+        while (stack.length) {
+          const [first, last] = stack.pop();
+          let maxDist2 = 0;
+          let index = -1;
+          for (let i = first + 1; i < last; i++) {
+            const d2 = sqDistToSeg(pts[i], pts[first], pts[last]);
+            if (d2 > maxDist2) {
+              maxDist2 = d2;
+              index = i;
+            }
+          }
+          if (maxDist2 > eps2 && index !== -1) {
+            keep[index] = 1;
+            stack.push([first, index], [index, last]);
+          }
+        }
+        const res = [];
+        for (let i = 0; i < pts.length; i++) {
+          if (keep[i]) res.push(pts[i]);
+        }
+        return res;
+      }
+
+      function ringBBox(pts) {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (const p of pts) {
+          if (p[0] < minX) minX = p[0];
+          if (p[1] < minY) minY = p[1];
+          if (p[0] > maxX) maxX = p[0];
+          if (p[1] > maxY) maxY = p[1];
+        }
+        return { minX, minY, maxX, maxY, w: maxX - minX, h: maxY - minY };
+      }
+
+      function isSmallIsland(pts, minPx = 1.6) {
+        if (pts.length < 3) return true;
+        const b = ringBBox(pts);
+        return Math.max(b.w, b.h) < minPx;
+      }
+
+      function isOutsideBleed(pts) {
+        const b = ringBBox(pts);
+        return b.maxX < -650 || b.minX > 2100 || b.maxY < -450 || b.minY > 1250;
+      }
+
+      function isAlaskaYukonLine(lon0, lat0, lon1, lat1) {
+        return (
+          Math.abs(lon0 + 141.0) < 0.25 &&
+          Math.abs(lon1 + 141.0) < 0.25 &&
+          lat0 >= 60.0 && lat0 <= 70.0 &&
+          lat1 >= 60.0 && lat1 <= 70.0
+        );
+      }
+
+      function ptsToPathD(polylines, closed = false, normX = 1, normY = 1) {
+        let d = '';
+        for (const pts of polylines) {
+          if (pts.length < 2) continue;
+          const p0x = +(pts[0][0] / normX).toFixed(normX === 1 ? 2 : 6);
+          const p0y = +(pts[0][1] / normY).toFixed(normY === 1 ? 2 : 6);
+          d += `M${p0x},${p0y}`;
+          for (let i = 1; i < pts.length; i++) {
+            const px = +(pts[i][0] / normX).toFixed(normX === 1 ? 2 : 6);
+            const py = +(pts[i][1] / normY).toFixed(normY === 1 ? 2 : 6);
+            d += `L${px},${py}`;
+          }
+          if (closed) d += 'Z';
+        }
+        return d;
+      }
+
+      async function fetchWithFallback(urls) {
+        for (const url of urls) {
+          try {
+            const res = await fetch(url);
+            if (res.ok) return await res.json();
+          } catch (_) {
+            // Try next URL
+          }
+        }
+        throw new Error('Failed to load ' + urls[0]);
+      }
+
+      async function buildVectorMap() {
+        const [usTopo, worldTopo, lakesGeo] = await Promise.all([
+          fetchWithFallback([
+            'https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json',
+            'https://unpkg.com/us-atlas@3/states-10m.json',
+          ]),
+          fetchWithFallback([
+            'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-10m.json',
+            'https://unpkg.com/world-atlas@2/countries-10m.json',
+          ]),
+          fetchWithFallback([
+            'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson/ne_50m_lakes.geojson',
+            'https://d2ad6b4ur7yvpq.cloudfront.net/naturalearth-3.3.0/ne_50m_lakes.geojson',
+            'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_50m_lakes.geojson',
+          ]).catch(() => ({ features: [] })),
+        ]);
+
+        const usArcs = decodeTopoArcs(usTopo);
+        const usEndpoints = rawArcEndpoints(usTopo);
+        const worldArcs = decodeTopoArcs(worldTopo);
+
+        const statesByRegion = { west: [], midwest: [], south: [], northeast: [] };
+        for (const g of usTopo.objects.states.geometries) {
+          const fips = String(g.id).padStart(2, '0');
+          for (const [regId, set] of Object.entries(CENSUS_REGIONS)) {
+            if (set.has(fips)) statesByRegion[regId].push(g);
+          }
+        }
+
+        const regionClipRings = {};
+        const usUniqueArcIds = new Set();
+
+        for (const [regId, geoms] of Object.entries(statesByRegion)) {
+          const merged = mergeRegionArcs(usTopo, geoms, usEndpoints);
+          for (const b of merged.boundaryArcs) {
+            usUniqueArcIds.add(b.id);
+          }
+
+          const clipPolys = [];
+          for (const ringArcs of merged.stitchedRings) {
+            const lonLat = stitchSignedRingCoords(ringArcs, usArcs);
+            const proj = projectLonLatRing(lonLat);
+            if (isSmallIsland(proj, 1.6) || isOutsideBleed(proj)) continue;
+            const simp = simplifyRDP(proj, 0.35);
+            if (simp.length >= 3) clipPolys.push(simp);
+          }
+          regionClipRings[regId] = clipPolys;
+        }
+
+        const usLines = [];
+        const usBorderSpatialGrid = new Map();
+        const GRID_CELL = 4;
+
+        const addSegmentToGrid = (a, b) => {
+          const minGx = Math.floor(Math.min(a[0], b[0]) / GRID_CELL);
+          const maxGx = Math.floor(Math.max(a[0], b[0]) / GRID_CELL);
+          const minGy = Math.floor(Math.min(a[1], b[1]) / GRID_CELL);
+          const maxGy = Math.floor(Math.max(a[1], b[1]) / GRID_CELL);
+          for (let gx = minGx; gx <= maxGx; gx++) {
+            for (let gy = minGy; gy <= maxGy; gy++) {
+              const key = `${gx},${gy}`;
+              if (!usBorderSpatialGrid.has(key)) usBorderSpatialGrid.set(key, []);
+              usBorderSpatialGrid.get(key).push([a, b]);
+            }
+          }
+        };
+
+        for (const arcId of usUniqueArcIds) {
+          const rawArc = usArcs[arcId];
+          if (!rawArc || rawArc.length < 2) continue;
+
+          let current = [];
+          for (let i = 0; i < rawArc.length; i++) {
+            const pt = rawArc[i];
+            if (i > 0) {
+              const prev = rawArc[i - 1];
+              if (isAlaskaYukonLine(prev[0], prev[1], pt[0], pt[1])) {
+                if (current.length >= 2) usLines.push(current);
+                current = [pt];
+                continue;
+              }
+            }
+            current.push(pt);
+          }
+          if (current.length >= 2) usLines.push(current);
+        }
+
+        const usProjectedLines = [];
+        for (const line of usLines) {
+          const proj = projectLonLatRing(line);
+          if (isOutsideBleed(proj)) continue;
+          const b = ringBBox(proj);
+          if (Math.max(b.w, b.h) < 1.6) continue;
+          const simp = simplifyRDP(proj, 0.35);
+          if (simp.length >= 2) {
+            usProjectedLines.push(simp);
+            for (let i = 0; i < line.length - 1; i++) {
+              const lon = line[i][0];
+              const lat = line[i][1];
+              if (lat > 41 && lat < 49.6 && lon > -125 && lon < -66.5) {
+                const pa = projectPoint(line[i][0], line[i][1]);
+                const pb = projectPoint(line[i + 1][0], line[i + 1][1]);
+                addSegmentToGrid(pa, pb);
+              }
+            }
+          }
+        }
+
+        const canadaGeom = worldTopo.objects.countries.geometries.find(
+          (g) => String(g.id).padStart(3, '0') === '124' || g.properties?.name === 'Canada'
+        );
+
+        const canadaRingsRaw = [];
+        collectRingsFromGeom(canadaGeom, canadaRingsRaw);
+
+        const canadaClipPolys = [];
+        const canadaCoastLines = [];
+
+        const isNearUSBorder = (p) => {
+          const gx = Math.floor(p[0] / GRID_CELL);
+          const gy = Math.floor(p[1] / GRID_CELL);
+          const thresh2 = 2.4 * 2.4;
+          for (let dx = -1; dx <= 1; dx++) {
+            for (let dy = -1; dy <= 1; dy++) {
+              const list = usBorderSpatialGrid.get(`${gx + dx},${gy + dy}`);
+              if (!list) continue;
+              for (const [a, b] of list) {
+                if (sqDistToSeg(p, a, b) < thresh2) return true;
+              }
+            }
+          }
+          return false;
+        };
+
+        for (const ringArcs of canadaRingsRaw) {
+          const lonLat = stitchSignedRingCoords(ringArcs, worldArcs);
+          const proj = projectLonLatRing(lonLat);
+          if (isSmallIsland(proj, 1.6) || isOutsideBleed(proj)) continue;
+          const simp = simplifyRDP(proj, 0.35);
+          if (simp.length >= 3) canadaClipPolys.push(simp);
+
+          let cur = [];
+          for (let i = 0; i < lonLat.length; i++) {
+            const pt = lonLat[i];
+            const pProj = proj[i];
+            if (i > 0) {
+              const prev = lonLat[i - 1];
+              const prevProj = proj[i - 1];
+              const isAkYukon = isAlaskaYukonLine(prev[0], prev[1], pt[0], pt[1]);
+              const nearBorder =
+                prev[1] < 49.6 && pt[1] < 49.6 &&
+                prev[0] > -125 && pt[0] > -125 &&
+                prev[0] < -66.5 && pt[0] < -66.5 &&
+                isNearUSBorder(prevProj) &&
+                isNearUSBorder(pProj);
+
+              if (isAkYukon || nearBorder) {
+                if (cur.length >= 2) canadaCoastLines.push(cur);
+                cur = [pProj];
+                continue;
+              }
+            }
+            cur.push(pProj);
+          }
+          if (cur.length >= 2) canadaCoastLines.push(cur);
+        }
+        regionClipRings.canada = canadaClipPolys;
+
+        const canadaProjectedLines = [];
+        for (const line of canadaCoastLines) {
+          const b = ringBBox(line);
+          if (Math.max(b.w, b.h) < 1.6) continue;
+          const simp = simplifyRDP(line, 0.35);
+          if (simp.length >= 2) canadaProjectedLines.push(simp);
+        }
+
+        const lakePolys = [];
+        for (const feat of lakesGeo.features || []) {
+          const geom = feat.geometry;
+          if (!geom) continue;
+          const polys = geom.type === 'Polygon' ? [geom.coordinates] : geom.type === 'MultiPolygon' ? geom.coordinates : [];
+          for (const poly of polys) {
+            for (const ring of poly) {
+              if (!ring || ring.length < 3) continue;
+              const sample = ring[0];
+              if (sample[0] > -45 || sample[0] < -172 || sample[1] < 16 || sample[1] > 84) continue;
+              const proj = projectLonLatRing(ring);
+              if (isSmallIsland(proj, 1.6) || isOutsideBleed(proj)) continue;
+              const simp = simplifyRDP(proj, 0.35);
+              if (simp.length >= 3) lakePolys.push(simp);
+            }
+          }
+        }
+
+        return {
+          regionClipRings,
+          usProjectedLines,
+          canadaProjectedLines,
+          lakePolys,
+        };
+      }
+
+      const mapDefs = document.getElementById('map-defs');
+      const lakeMaskShapes = document.getElementById('lake-mask-shapes');
+      const mapLinesMasked = document.getElementById('map-lines-masked');
+      const mapLakesGroup = document.getElementById('map-lakes');
+      const mapHitAreas = document.getElementById('map-hit-areas');
+      const regionPhotosEl = document.getElementById('region-photos');
+
+      const regionCanvases = {};
+      const regionWraps = {};
+      const regionOutlinesD = {};
+
+      function createSvgEl(tag, attrs = {}) {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, String(v));
+        }
+        return el;
+      }
+
+      function setupRegionLayers() {
+        for (const z of ZONES) {
+          const wrap = document.createElement('div');
+          wrap.className = 'region-photo-wrap';
+          wrap.id = `region-wrap-${z.id}`;
+          wrap.style.clipPath = `url(#clip-${z.id})`;
+          wrap.style.webkitClipPath = `url(#clip-${z.id})`;
+
+          const canvas = document.createElement('canvas');
+          canvas.className = 'region-canvas';
+          canvas.dataset.zone = z.id;
+          wrap.appendChild(canvas);
+          regionPhotosEl.appendChild(wrap);
+
+          regionWraps[z.id] = wrap;
+          regionCanvases[z.id] = canvas;
+        }
+      }
+
+      function injectMapGeometry(data) {
+        for (const z of ZONES) {
+          const rings = data.regionClipRings[z.id] || [];
+          const normD = ptsToPathD(rings, true, 1440, 810);
+          const absD = ptsToPathD(rings, true, 1, 1);
+
+          const clip = createSvgEl('clipPath', {
+            id: `clip-${z.id}`,
+            clipPathUnits: 'objectBoundingBox',
+          });
+          clip.appendChild(createSvgEl('path', { d: normD || 'M0,0Z' }));
+          mapDefs.appendChild(clip);
+
+          const hit = createSvgEl('path', {
+            d: absD || 'M0,0Z',
+            class: 'map-hit',
+            'data-zone': z.id,
+          });
+          hit.addEventListener('mouseenter', () => setActiveZone(z.id));
+          hit.addEventListener('click', () => openStoryById(z.id));
+          mapHitAreas.appendChild(hit);
+
+          let silRings = rings;
+          if (z.id === 'west') {
+            const lowerRings = rings.filter((r) => {
+              const b = ringBBox(r);
+              return b.minX > 440 && b.minY > 300;
+            });
+            if (lowerRings.length) silRings = lowerRings;
+          }
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+          for (const r of silRings) {
+            const b = ringBBox(r);
+            if (b.minX < minX) minX = b.minX;
+            if (b.minY < minY) minY = b.minY;
+            if (b.maxX > maxX) maxX = b.maxX;
+            if (b.maxY > maxY) maxY = b.maxY;
+          }
+          if (!Number.isFinite(minX)) {
+            minX = 0; minY = 0; maxX = 100; maxY = 100;
+          }
+          const pad = Math.max(maxX - minX, maxY - minY) * 0.08;
+          regionOutlinesD[z.id] = {
+            d: ptsToPathD(silRings, true, 1, 1),
+            viewBox: `${(minX - pad).toFixed(1)} ${(minY - pad).toFixed(1)} ${(maxX - minX + 2 * pad).toFixed(1)} ${(maxY - minY + 2 * pad).toFixed(1)}`,
+          };
+        }
+
+        document.querySelectorAll('.card-region-outline').forEach((el) => {
+          const id = el.dataset.zone;
+          const info = regionOutlinesD[id];
+          if (!info || !info.d) return;
+          el.innerHTML = `<svg viewBox="${info.viewBox}" preserveAspectRatio="xMidYMid meet"><path d="${info.d}" /></svg>`;
+        });
+
+        const lakesD = ptsToPathD(data.lakePolys, true, 1, 1);
+        if (lakesD) {
+          lakeMaskShapes.appendChild(
+            createSvgEl('path', {
+              d: lakesD,
+              fill: '#000000',
+              stroke: '#000000',
+              'stroke-width': '3.2',
+              'stroke-linejoin': 'round',
+              'vector-effect': 'non-scaling-stroke',
+            })
+          );
+        }
+
+        const groups = [
+          { parent: mapLinesMasked, lines: data.canadaProjectedLines, cls: 'map-ink-line', closed: false, delay: 0 },
+          { parent: mapLinesMasked, lines: data.usProjectedLines, cls: 'map-ink-line', closed: false, delay: 220 },
+          { parent: mapLakesGroup, lines: data.lakePolys, cls: 'map-lake-line', closed: true, delay: 440 },
+        ];
+
+        groups.forEach((g) => {
+          const chunkSize = Math.max(1, Math.ceil(g.lines.length / 4));
+          for (let i = 0; i < g.lines.length; i += chunkSize) {
+            const chunk = g.lines.slice(i, i + chunkSize);
+            const d = ptsToPathD(chunk, g.closed, 1, 1);
+            if (!d) continue;
+            const pathEl = createSvgEl('path', {
+              d,
+              class: g.cls,
+              pathLength: '1',
+            });
+            pathEl.style.strokeDasharray = '1';
+            pathEl.style.strokeDashoffset = '1';
+            g.parent.appendChild(pathEl);
+
+            const stagger = g.delay + (i / chunkSize) * 140;
+            pathEl.animate(
+              [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }],
+              {
+                duration: 1700,
+                delay: stagger,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                fill: 'both',
+              }
+            );
+          }
+        });
+      }
+
+      const mapDotsEl = document.getElementById('map-dots');
+      const zoneListEl = document.getElementById('zone-list');
+      const rulerTicksEl = document.getElementById('zone-ruler-ticks');
+      const rulerMarkerEl = document.getElementById('zone-ruler-marker');
+      const mobileChipsEl = document.getElementById('mobile-chips');
+      const sliderTrackEl = document.getElementById('slider-track');
+      const coordsActiveEl = document.getElementById('coords-active');
+
+      const dotBtns = {};
+      const listBtns = {};
+      const chipBtns = {};
+      let activeRingBtn = null;
+      let activeRingPop = null;
+
+      function buildMapControls() {
+        for (const z of ZONES) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'zone-dot-btn';
+          btn.style.left = `${z.dot[0]}px`;
+          btn.style.top = `${z.dot[1]}px`;
+          btn.setAttribute('aria-label', `${z.name} — ${z.city}`);
+          btn.innerHTML = `<span class="zone-dot-halo"></span><span class="zone-dot-core"></span>`;
+          btn.addEventListener('mouseenter', () => setActiveZone(z.id));
+          btn.addEventListener('focus', () => setActiveZone(z.id));
+          btn.addEventListener('click', () => openStoryById(z.id));
+          mapDotsEl.appendChild(btn);
+          dotBtns[z.id] = btn;
+        }
+
+        activeRingBtn = document.createElement('button');
+        activeRingBtn.type = 'button';
+        activeRingBtn.className = 'active-ring-btn';
+        activeRingBtn.setAttribute('aria-label', 'Open active region story');
+        activeRingBtn.innerHTML = `
+          <div class="active-ring-pop" id="active-ring-pop">
+            <svg class="active-ring-svg" viewBox="0 0 112 112" aria-hidden="true">
+              <defs>
+                <path id="active-ring-circle" d="M 56,11 A 45,45 0 1,1 55.99,11 Z" />
+              </defs>
+              <text class="active-ring-text">
+                <textPath href="#active-ring-circle" textLength="276" lengthAdjust="spacing">DISCOVER STORIES · DISCOVER STORIES ·</textPath>
+              </text>
+            </svg>
+            <div class="active-ring-disc">
+              <span class="active-ring-plus"></span>
+            </div>
+          </div>
+        `;
+        activeRingBtn.addEventListener('click', () => openStoryById(state.activeZone));
+        mapDotsEl.appendChild(activeRingBtn);
+        activeRingPop = document.getElementById('active-ring-pop');
+
+        for (const z of ZONES) {
+          const li = document.createElement('li');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'zone-item-btn';
+          btn.textContent = z.name;
+          btn.addEventListener('mouseenter', () => setActiveZone(z.id));
+          btn.addEventListener('focus', () => setActiveZone(z.id));
+          btn.addEventListener('click', () => openStoryById(z.id));
+          li.appendChild(btn);
+          zoneListEl.appendChild(li);
+          listBtns[z.id] = btn;
+        }
+
+        for (let i = 0; i <= 20; i++) {
+          const y = 24.5 + (i - 2) * 11.25;
+          if (y < 0 || y > 230) continue;
+          const tick = document.createElement('span');
+          const isMajor = (i - 2) % 4 === 0;
+          tick.className = `zone-tick ${isMajor ? 'is-major' : 'is-minor'}`;
+          tick.style.top = `${y}px`;
+          rulerTicksEl.appendChild(tick);
+        }
+
+        for (const z of ZONES) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'mobile-chip';
+          chip.textContent = z.name;
+          chip.addEventListener('click', () => {
+            if (state.activeZone === z.id) {
+              openStoryById(z.id);
+            } else {
+              setActiveZone(z.id);
+            }
+          });
+          mobileChipsEl.appendChild(chip);
+          chipBtns[z.id] = chip;
+        }
+      }
+
+      const storySlides = [];
+      const storyPhotoCanvases = [];
+      const storyPhotoInners = [];
+      const storyPortraitCanvases = [];
+      const storyStaggerGroups = [];
+
+      function buildStorySlides() {
+        ZONES.forEach((z, idx) => {
+          const slide = document.createElement('article');
+          slide.className = 'story-slide';
+          slide.dataset.zone = z.id;
+
+          const numStr = String(idx + 1).padStart(2, '0');
+          const totalStr = String(ZONES.length).padStart(2, '0');
+          const progressPct = ((idx + 1) / ZONES.length) * 100;
+
+          slide.innerHTML = `
+            <div class="story-photo-panel">
+              <div class="story-photo-inner">
+                <canvas class="story-photo-canvas" data-zone="${z.id}"></canvas>
+              </div>
+            </div>
+            <div class="story-card" style="background:${z.cardBg};color:${z.cardInk};">
+              <div class="story-card-top">
+                <div class="story-counter stagger-item">
+                  <span>${numStr}</span>
+                  <span class="story-counter-line"><span class="story-counter-fill" style="width:${progressPct}%"></span></span>
+                  <span>${totalStr}</span>
+                </div>
+                <div class="story-portrait-frame stagger-item">
+                  <canvas class="story-portrait-canvas" data-zone="${z.id}"></canvas>
+                </div>
+              </div>
+
+              <div class="story-card-body-group">
+                <div class="story-eyebrow stagger-item">FIGHTING CLIMATE CHANGE</div>
+                <h2 class="story-city stagger-item">${z.city}</h2>
+                <p class="story-desc stagger-item">${z.body}</p>
+              </div>
+
+              <div class="story-card-bottom">
+                <div class="card-badge stagger-item" aria-hidden="true">
+                  <svg class="card-badge-svg" viewBox="0 0 90 90">
+                    <defs>
+                      <path id="card-badge-path-${z.id}" d="M 45,11 A 34,34 0 1,1 44.99,11 Z" />
+                    </defs>
+                    <text class="card-badge-text">
+                      <textPath href="#card-badge-path-${z.id}" textLength="208" lengthAdjust="spacing">DISCOVER STORIES · DISCOVER STORIES ·</textPath>
+                    </text>
+                  </svg>
+                  <div class="card-badge-disc">
+                    <span class="card-badge-plus"></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card-region-outline" data-zone="${z.id}" aria-hidden="true"></div>
+            </div>
+          `;
+
+          sliderTrackEl.appendChild(slide);
+          storySlides.push(slide);
+          storyPhotoCanvases.push(slide.querySelector('.story-photo-canvas'));
+          storyPhotoInners.push(slide.querySelector('.story-photo-inner'));
+          storyPortraitCanvases.push(slide.querySelector('.story-portrait-canvas'));
+          storyStaggerGroups.push(Array.from(slide.querySelectorAll('.stagger-item')));
+        });
+      }
+
+      const gridVideo = document.getElementById('grid-video');
+      const stillGridImg = new Image();
+      stillGridImg.src = STILL_GRID_URL;
+
+      const portraitImgs = {};
+      for (const z of ZONES) {
+        const img = new Image();
+        img.src = z.portraitUrl;
+        portraitImgs[z.id] = img;
+      }
+
+      function ensureVideoPlaying() {
+        if (gridVideo.paused && masterClock.playState !== 'paused') {
+          gridVideo.play().catch(() => {});
+        }
+      }
+      gridVideo.addEventListener('canplay', ensureVideoPlaying);
+      window.addEventListener('pointerdown', ensureVideoPlaying, { once: true });
+
+      function resizeCanvasToDisplay(canvas, maxDpr = 2) {
+        const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+        const w = canvas.clientWidth || canvas.offsetWidth || 0;
+        const h = canvas.clientHeight || canvas.offsetHeight || 0;
+        if (!w || !h) return null;
+        const tw = Math.round(w * dpr);
+        const th = Math.round(h * dpr);
+        if (canvas.width !== tw || canvas.height !== th) {
+          canvas.width = tw;
+          canvas.height = th;
+        }
+        return { w: tw, h: th };
+      }
+
+      function drawCoverRect(ctx, source, srcRect, dstW, dstH, parallaxNorm = 0, insetPx = 2) {
+        const sx0 = srcRect[0] + insetPx;
+        const sy0 = srcRect[1] + insetPx;
+        const sw0 = srcRect[2] - insetPx * 2;
+        const sh0 = srcRect[3] - insetPx * 2;
+        if (sw0 <= 0 || sh0 <= 0 || dstW <= 0 || dstH <= 0) return;
+
+        const srcAspect = sw0 / sh0;
+        const dstAspect = dstW / dstH;
+
+        let cropW, cropH;
+        if (srcAspect > dstAspect) {
+          cropH = sh0;
+          cropW = cropH * dstAspect;
+        } else {
+          cropW = sw0;
+          cropH = cropW / dstAspect;
+        }
+
+        const spareX = Math.max(0, sw0 - cropW);
+        const shiftX = Math.max(-spareX * 0.5, Math.min(spareX * 0.5, parallaxNorm * spareX * 0.5));
+        const cx = sx0 + (sw0 - cropW) * 0.5 + shiftX;
+        const cy = sy0 + (sh0 - cropH) * 0.5;
+
+        ctx.drawImage(source, cx, cy, cropW, cropH, 0, 0, dstW, dstH);
+      }
+
+      function getGridSource(zoneId) {
+        if (gridVideo.readyState >= 2 && gridVideo.videoWidth > 0) {
+          const rect = VIDEO_CELLS[zoneId];
+          const sx = gridVideo.videoWidth / 1664;
+          const sy = gridVideo.videoHeight / 1244;
+          return {
+            source: gridVideo,
+            rect: [rect[0] * sx, rect[1] * sy, rect[2] * sx, rect[3] * sy],
+          };
+        }
+        if (stillGridImg.complete && stillGridImg.naturalWidth > 0) {
+          const rect = STILL_CELLS[zoneId];
+          const sx = stillGridImg.naturalWidth / 2336;
+          const sy = stillGridImg.naturalHeight / 1744;
+          return {
+            source: stillGridImg,
+            rect: [rect[0] * sx, rect[1] * sy, rect[2] * sx, rect[3] * sy],
+          };
+        }
+        return null;
+      }
+
+      const mapLayerEl = document.getElementById('map-layer');
+      const mapMobileFitEl = document.getElementById('map-mobile-fit');
+      const mapVisualsEl = document.getElementById('map-visuals');
+      const storyLayerEl = document.getElementById('story-layer');
+      const sliderViewportEl = document.getElementById('slider-viewport');
+      const backBtnEl = document.getElementById('back-btn');
+      const mobileBackBtnEl = document.getElementById('mobile-back-btn');
+      const dragCursorEl = document.getElementById('drag-cursor');
+
+      const state = {
+        activeZone: 'midwest',
+        view: 'map',
+        storyIndex: 0,
+        isMobile: false,
+        stageScale: 1,
+        bleedLeft: 0,
+        bleedTop: 0,
+        bleedW: 1440,
+        bleedH: 810,
+        photoW: 599.4,
+        cardW: 558.9,
+        stepW: 1158.3,
+        viewportW: 1368,
+
+        regionAnim: Object.fromEntries(
+          ZONES.map((z) => [
+            z.id,
+            { from: z.id === 'midwest' ? 1 : 0, to: z.id === 'midwest' ? 1 : 0, start: 0, dur: 450, val: z.id === 'midwest' ? 1 : 0 },
+          ])
+        ),
+
+        rulerY: { from: 24.5, to: 24.5, start: 0, dur: 380, val: 24.5 },
+        viewAnim: { from: 0, to: 0, start: 0, dur: 1250, val: 0 },
+
+        trackX: 0,
+        snapAnim: null,
+
+        dragging: false,
+        dragStartX: 0,
+        dragStartTrackX: 0,
+        lastPointerX: 0,
+        pointerSamples: [],
+      };
+
+      const easeInOutQuint = (t) => (t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2);
+      const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
+      const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+      function updateLayoutMetrics() {
+        const vw = window.innerWidth || 1440;
+        const vh = window.innerHeight || 810;
+        const isPortrait = vh > vw;
+        state.isMobile = vw <= 900 || (isPortrait && vw <= 1024);
+
+        if (state.isMobile) {
+          document.documentElement.style.setProperty('--s', '1');
+          state.stageScale = 1;
+          state.viewportW = vw;
+          state.stepW = vw;
+          state.photoW = vw;
+          state.cardW = vw;
+
+          const boxW = mapVisualsEl.clientWidth || vw;
+          const boxH = mapVisualsEl.clientHeight || vh * 0.52;
+          const mapScale = Math.max(0.1, Math.min(boxW / 740, boxH / 640));
+          const offsetX = -(795 - 720) * mapScale;
+          const offsetY = -(445 - 405) * mapScale;
+          mapMobileFitEl.style.transform = `translate(calc(-50% + ${offsetX}px), calc(-50% + ${offsetY}px)) scale(${mapScale})`;
+
+          storySlides.forEach((s) => {
+            s.style.width = `${vw}px`;
+            s.querySelector('.story-photo-panel').style.width = '';
+            s.querySelector('.story-card').style.width = '';
+          });
+        } else {
+          mapMobileFitEl.style.transform = '';
+          const s = Math.max(0.1, Math.min(vw / 1440, vh / 810));
+          state.stageScale = s;
+          const bleedW = vw / s;
+          const bleedH = vh / s;
+          const bleedLeft = (1440 - bleedW) / 2;
+          const bleedTop = (810 - bleedH) / 2;
+
+          state.bleedLeft = bleedLeft;
+          state.bleedTop = bleedTop;
+          state.bleedW = bleedW;
+          state.bleedH = bleedH;
+
+          const rootStyle = document.documentElement.style;
+          rootStyle.setProperty('--s', String(s));
+          rootStyle.setProperty('--bleed-left', `${bleedLeft}px`);
+          rootStyle.setProperty('--bleed-top', `${bleedTop}px`);
+          rootStyle.setProperty('--bleed-w', `${bleedW}px`);
+          rootStyle.setProperty('--bleed-h', `${bleedH}px`);
+
+          const H = bleedH;
+          state.photoW = 0.74 * H;
+          state.cardW = 0.69 * H;
+          state.stepW = state.photoW + state.cardW;
+          state.viewportW = bleedW - 72;
+
+          storySlides.forEach((slide) => {
+            slide.style.width = `${state.stepW}px`;
+            slide.querySelector('.story-photo-panel').style.width = `${state.photoW}px`;
+            slide.querySelector('.story-card').style.width = `${state.cardW}px`;
+          });
+        }
+
+        if (!state.dragging) {
+          state.snapAnim = null;
+          state.trackX = -state.storyIndex * state.stepW;
+        }
+      }
+
+      function setActiveZone(zoneId, immediate = false) {
+        if (!ZONE_BY_ID[zoneId]) return;
+        const changed = state.activeZone !== zoneId;
+        state.activeZone = zoneId;
+        const z = ZONE_BY_ID[zoneId];
+        const t = clockNow();
+
+        coordsActiveEl.textContent = z.coords;
+
+        for (const item of ZONES) {
+          const isAct = item.id === zoneId;
+          dotBtns[item.id].classList.toggle('is-active', isAct);
+          listBtns[item.id].classList.toggle('is-active', isAct);
+          chipBtns[item.id].classList.toggle('is-active', isAct);
+        }
+
+        if (state.isMobile && changed && !immediate) {
+          chipBtns[zoneId].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+
+        activeRingBtn.style.left = `${z.dot[0]}px`;
+        activeRingBtn.style.top = `${z.dot[1]}px`;
+        activeRingBtn.setAttribute('aria-label', `Open ${z.name} story (${z.city})`);
+        if (changed && !immediate && activeRingPop) {
+          activeRingPop.animate(
+            [
+              { transform: 'scale(0.35)', opacity: 0 },
+              { transform: 'scale(1)', opacity: 1 },
+            ],
+            { duration: 480, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }
+          );
+        }
+
+        for (const item of ZONES) {
+          const anim = state.regionAnim[item.id];
+          const target = item.id === zoneId ? 1 : 0;
+          if (immediate) {
+            anim.from = target;
+            anim.to = target;
+            anim.val = target;
+            anim.start = t;
+          } else if (anim.to !== target) {
+            anim.from = anim.val;
+            anim.to = target;
+            anim.start = t;
+            anim.dur = target === 1 ? 650 : 450;
+          }
+        }
+
+        const targetRulerY = 24.5 + z.index * 45;
+        if (immediate) {
+          state.rulerY.from = targetRulerY;
+          state.rulerY.to = targetRulerY;
+          state.rulerY.val = targetRulerY;
+          state.rulerY.start = t;
+        } else {
+          state.rulerY.from = state.rulerY.val;
+          state.rulerY.to = targetRulerY;
+          state.rulerY.start = t;
+        }
+      }
+
+      function playCardEntrance(idx) {
+        const inner = storyPhotoInners[idx];
+        const stagger = storyStaggerGroups[idx];
+        if (!inner || !stagger) return;
+
+        inner.animate(
+          [
+            { clipPath: 'inset(100% 0% 0% 0%)', transform: 'scale(1.25)' },
+            { clipPath: 'inset(0% 0% 0% 0%)', transform: 'scale(1)' },
+          ],
+          {
+            duration: 950,
+            delay: 260,
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            fill: 'both',
+          }
+        );
+
+        stagger.forEach((el, i) => {
+          el.animate(
+            [
+              { opacity: 0, transform: 'translateY(26px)' },
+              { opacity: 1, transform: 'translateY(0px)' },
+            ],
+            {
+              duration: 720,
+              delay: 360 + i * 75,
+              easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+              fill: 'both',
+            }
+          );
+        });
+      }
+
+      function openStoryById(zoneId) {
+        const z = ZONE_BY_ID[zoneId];
+        if (!z) return;
+        setActiveZone(zoneId);
+        state.storyIndex = z.index;
+        state.snapAnim = null;
+        state.trackX = -state.storyIndex * state.stepW;
+
+        state.view = 'story';
+        storyLayerEl.classList.add('is-open');
+        storyLayerEl.setAttribute('aria-hidden', 'false');
+        sliderViewportEl.classList.add('is-interactive');
+
+        const t = clockNow();
+        state.viewAnim.from = state.viewAnim.val;
+        state.viewAnim.to = 1;
+        state.viewAnim.start = t;
+        state.viewAnim.dur = 1250;
+
+        playCardEntrance(z.index);
+      }
+
+      function closeStoryToMap() {
+        if (state.view === 'map') return;
+        state.view = 'map';
+        storyLayerEl.classList.remove('is-open');
+        storyLayerEl.setAttribute('aria-hidden', 'true');
+        sliderViewportEl.classList.remove('is-interactive');
+        dragCursorEl.classList.remove('is-visible', 'is-pressed');
+
+        const landedZone = ZONES[state.storyIndex];
+        if (landedZone) setActiveZone(landedZone.id);
+
+        const t = clockNow();
+        state.viewAnim.from = state.viewAnim.val;
+        state.viewAnim.to = 0;
+        state.viewAnim.start = t;
+        state.viewAnim.dur = 1250;
+      }
+
+      function snapToStory(index) {
+        const clamped = Math.max(0, Math.min(ZONES.length - 1, index));
+        state.storyIndex = clamped;
+        const targetX = -clamped * state.stepW;
+        state.snapAnim = {
+          from: state.trackX,
+          to: targetX,
+          start: clockNow(),
+          dur: 900,
+        };
+        setActiveZone(ZONES[clamped].id);
+      }
+
+      function getMinTrackX() {
+        return -(ZONES.length - 1) * state.stepW;
+      }
+
+      function applyRubberBand(x) {
+        const minX = getMinTrackX();
+        if (x > 0) return x * 0.32;
+        if (x < minX) return minX + (x - minX) * 0.32;
+        return x;
+      }
+
+      sliderViewportEl.addEventListener('pointerdown', (e) => {
+        if (state.view !== 'story') return;
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+
+        state.dragging = true;
+        state.snapAnim = null;
+        state.dragStartX = e.clientX;
+        state.lastPointerX = e.clientX;
+        state.dragStartTrackX = state.trackX;
+        state.pointerSamples = [{ x: e.clientX, t: clockNow() }];
+
+        if (e.pointerId != null) {
+          sliderViewportEl.setPointerCapture(e.pointerId);
+        }
+        if (e.pointerType === 'mouse') {
+          dragCursorEl.classList.add('is-pressed');
+        }
+      });
+
+      sliderViewportEl.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'mouse' && state.view === 'story') {
+          dragCursorEl.style.left = `${e.clientX}px`;
+          dragCursorEl.style.top = `${e.clientY}px`;
+          dragCursorEl.classList.add('is-visible');
+        }
+
+        if (!state.dragging) return;
+        const dxScreen = e.clientX - state.dragStartX;
+        const dxStage = dxScreen / (state.stageScale || 1);
+        const rawX = state.dragStartTrackX + dxStage;
+        state.trackX = applyRubberBand(rawX);
+
+        const nowT = clockNow();
+        state.pointerSamples.push({ x: e.clientX, t: nowT });
+        while (state.pointerSamples.length > 2 && nowT - state.pointerSamples[0].t > 90) {
+          state.pointerSamples.shift();
+        }
+      });
+
+      function endDrag(e) {
+        if (e.pointerType === 'mouse') {
+          dragCursorEl.classList.remove('is-pressed');
+        }
+        if (!state.dragging) return;
+        state.dragging = false;
+
+        if (e.pointerId != null && sliderViewportEl.hasPointerCapture(e.pointerId)) {
+          sliderViewportEl.releasePointerCapture(e.pointerId);
+        }
+
+        let vx = 0;
+        const samples = state.pointerSamples;
+        if (samples.length >= 2) {
+          const first = samples[0];
+          const last = samples[samples.length - 1];
+          const dt = Math.max(1, last.t - first.t);
+          vx = ((last.x - first.x) / (state.stageScale || 1)) / dt;
+        }
+
+        const projectedX = state.trackX + vx * 190;
+        const minX = getMinTrackX();
+        const clampedProjected = Math.max(minX, Math.min(0, projectedX));
+        const targetIndex = Math.round(-clampedProjected / (state.stepW || 1));
+        snapToStory(targetIndex);
+      }
+
+      sliderViewportEl.addEventListener('pointerup', endDrag);
+      sliderViewportEl.addEventListener('pointercancel', endDrag);
+      sliderViewportEl.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'mouse' && state.view === 'story') {
+          dragCursorEl.style.left = `${e.clientX}px`;
+          dragCursorEl.style.top = `${e.clientY}px`;
+          dragCursorEl.classList.add('is-visible');
+        }
+      });
+      sliderViewportEl.addEventListener('pointerleave', () => {
+        if (!state.dragging) dragCursorEl.classList.remove('is-visible');
+      });
+
+      backBtnEl.addEventListener('click', closeStoryToMap);
+      mobileBackBtnEl.addEventListener('click', closeStoryToMap);
+
+      window.addEventListener('keydown', (e) => {
+        if (state.view === 'story') {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closeStoryToMap();
+          } else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            snapToStory(state.storyIndex + 1);
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            snapToStory(state.storyIndex - 1);
+          }
+        } else {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            if (window.parent && window.parent !== window) {
+              window.parent.postMessage('close-flight-map', '*');
+            }
+          } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            const nextIdx = (ZONE_BY_ID[state.activeZone].index + 1) % ZONES.length;
+            setActiveZone(ZONES[nextIdx].id);
+          } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const prevIdx = (ZONE_BY_ID[state.activeZone].index - 1 + ZONES.length) % ZONES.length;
+            setActiveZone(ZONES[prevIdx].id);
+          } else if (e.key === 'Enter') {
+            if (document.activeElement === document.body) {
+              openStoryById(state.activeZone);
+            }
+          }
+        }
+      });
+
+      function renderFrame() {
+        const now = clockNow();
+
+        if (masterClock.playState === 'paused' && gridVideo.readyState >= 1 && gridVideo.duration) {
+          const targetVidT = ((now / 1000) % gridVideo.duration + gridVideo.duration) % gridVideo.duration;
+          if (Math.abs(gridVideo.currentTime - targetVidT) > 0.02) {
+            gridVideo.currentTime = targetVidT;
+          }
+        }
+
+        for (const z of ZONES) {
+          const a = state.regionAnim[z.id];
+          const p = a.dur > 0 ? Math.min(1, Math.max(0, (now - a.start) / a.dur)) : 1;
+          a.val = a.from + (a.to - a.from) * easeOutCubic(p);
+          const wrap = regionWraps[z.id];
+          if (wrap) wrap.style.opacity = a.val.toFixed(4);
+        }
+
+        const rm = state.rulerY;
+        const rp = rm.dur > 0 ? Math.min(1, Math.max(0, (now - rm.start) / rm.dur)) : 1;
+        rm.val = rm.from + (rm.to - rm.from) * easeOutExpo(rp);
+        rulerMarkerEl.style.transform = `translateY(${rm.val.toFixed(2)}px)`;
+
+        const va = state.viewAnim;
+        const vp = va.dur > 0 ? Math.min(1, Math.max(0, (now - va.start) / va.dur)) : 1;
+        va.val = va.from + (va.to - va.from) * easeInOutQuint(vp);
+
+        if (state.isMobile) {
+          const vw = window.innerWidth || 375;
+          mapLayerEl.style.transform = `translateX(${(-va.val * vw * 0.35).toFixed(2)}px)`;
+          storyLayerEl.style.transform = `translateX(${((1 - va.val) * vw).toFixed(2)}px)`;
+        } else {
+          const mapShiftX = -520 * va.val;
+          const storyOffscreenX = state.bleedW + 40;
+          const storyShiftX = storyOffscreenX * (1 - va.val);
+          mapLayerEl.style.transform = `translateX(${mapShiftX.toFixed(2)}px)`;
+          storyLayerEl.style.transform = `translateX(${storyShiftX.toFixed(2)}px)`;
+        }
+
+        if (state.snapAnim) {
+          const sa = state.snapAnim;
+          const sp = Math.min(1, Math.max(0, (now - sa.start) / sa.dur));
+          state.trackX = sa.from + (sa.to - sa.from) * easeOutExpo(sp);
+          if (sp >= 1) {
+            state.trackX = sa.to;
+            state.snapAnim = null;
+          }
+        }
+        sliderTrackEl.style.transform = `translateX(${state.trackX.toFixed(2)}px)`;
+
+        if (va.val < 0.999) {
+          for (const z of ZONES) {
+            if (state.regionAnim[z.id].val <= 0.002) continue;
+            const canvas = regionCanvases[z.id];
+            const size = resizeCanvasToDisplay(canvas, 1.5);
+            const src = getGridSource(z.id);
+            if (size && src) {
+              const ctx = canvas.getContext('2d');
+              drawCoverRect(ctx, src.source, src.rect, size.w, size.h, 0, 2);
+            }
+          }
+        }
+
+        if (va.val > 0.001) {
+          const viewCenter = state.viewportW * 0.5;
+          ZONES.forEach((z, idx) => {
+            const slideLeft = idx * state.stepW + state.trackX;
+            const slideRight = slideLeft + state.stepW;
+            if (slideRight < -200 || slideLeft > state.viewportW + 200) return;
+
+            const pCanvas = storyPhotoCanvases[idx];
+            const pSize = resizeCanvasToDisplay(pCanvas, 1.5);
+            const src = getGridSource(z.id);
+            if (pSize && src) {
+              const panelCenter = slideLeft + state.photoW * 0.5;
+              const parallaxNorm = Math.max(-1, Math.min(1, (panelCenter - viewCenter) / (state.stepW || 1)));
+              const ctx = pCanvas.getContext('2d');
+              drawCoverRect(ctx, src.source, src.rect, pSize.w, pSize.h, parallaxNorm, 2);
+            }
+
+            const portCanvas = storyPortraitCanvases[idx];
+            const portImg = portraitImgs[z.id];
+            if (portImg && portImg.complete && portImg.naturalWidth > 0) {
+              const portSize = resizeCanvasToDisplay(portCanvas, 2);
+              if (portSize) {
+                const ctx = portCanvas.getContext('2d');
+                drawCoverRect(
+                  ctx,
+                  portImg,
+                  [0, 0, portImg.naturalWidth, portImg.naturalHeight],
+                  portSize.w,
+                  portSize.h,
+                  0,
+                  0
+                );
+              }
+            }
+          });
+        }
+
+        requestAnimationFrame(renderFrame);
+      }
+
+      setupRegionLayers();
+      buildMapControls();
+      buildStorySlides();
+      updateLayoutMetrics();
+      setActiveZone('midwest', true);
+
+      window.addEventListener('resize', updateLayoutMetrics);
+      window.addEventListener('load', updateLayoutMetrics);
+      requestAnimationFrame(updateLayoutMetrics);
+      requestAnimationFrame(renderFrame);
+
+      buildVectorMap()
+        .then(injectMapGeometry)
+        .catch((err) => {
+          console.error('Map data loading error:', err);
+        });
+    })();
+  </script>
+</body>
+</html>
+    </textarea>
+
+    <!-- SKYELITE WEBSITE ROOT -->
+    <div id="root"></div>
+
+    <!-- HIDE CURTAIN OVERLAY AFTER OPENING -->
+    <script>
+      (function () {
+        const opening = document.getElementById('opening');
+        const rightCurtain = document.querySelector('.curtain-right');
+
+        if (opening && rightCurtain) {
+          rightCurtain.addEventListener('animationend', function () {
+            opening.style.display = 'none';
+          });
+
+          setTimeout(function () {
+            opening.style.display = 'none';
+          }, 4000);
+        }
+      })();
+    </script>
+
+    <!-- SKYELITE REACT APP -->
+    <script type="text/babel" data-presets="env,react">
+      const { useEffect, useMemo, useState } = React;
+
+      const lucideLib = window.LucideReact || window.lucideReact || {};
+
+      const MenuIcon =
+        lucideLib.Menu ||
+        ((props) => (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            {...props}
+          >
+            <line x1="4" x2="20" y1="12" y2="12" />
+            <line x1="4" x2="20" y1="6" y2="6" />
+            <line x1="4" x2="20" y1="18" y2="18" />
+          </svg>
+        ));
+
+      const XIcon =
+        lucideLib.X ||
+        ((props) => (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            {...props}
+          >
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        ));
+
+      const VIDEO_URL =
+        'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260328_091828_e240eb17-6edc-4129-ad9d-98678e3fd238.mp4';
+
+      const NAV_ITEMS = ['Start', 'Story', 'Rates', 'Benefits', 'FAQ'];
+
+      function App() {
+        const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+        const [flightMapOpen, setFlightMapOpen] = useState(false);
+
+        const flightMapHtml = useMemo(() => {
+          const sourceEl = document.getElementById('flight-map-source');
+          return sourceEl ? sourceEl.value.trim() : '';
+        }, []);
+
+        useEffect(() => {
+          if (!flightMapOpen) return;
+
+          const prevOverflow = document.body.style.overflow;
+          document.body.style.overflow = 'hidden';
+
+          const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
+              setFlightMapOpen(false);
+            }
+          };
+
+          const handleMessage = (e) => {
+            if (e.data === 'close-flight-map') {
+              setFlightMapOpen(false);
+            }
+          };
+
+          window.addEventListener('keydown', handleKeyDown);
+          window.addEventListener('message', handleMessage);
+
+          return () => {
+            document.body.style.overflow = prevOverflow;
+            window.removeEventListener('keydown', handleKeyDown);
+            window.removeEventListener('message', handleMessage);
+          };
+        }, [flightMapOpen]);
+
+        return (
+          <div className="min-h-screen bg-gray-50">
+            {/* Hero Section */}
+            <section id="start" className="relative h-screen overflow-hidden">
+              {/* Video Background */}
+              <video
+                className="absolute inset-0 h-full w-full object-cover"
+                src={VIDEO_URL}
+                autoPlay
+                muted
+                loop
+                playsInline
+              />
+
+              {/* Content Wrapper */}
+              <div className="relative z-10 flex h-full flex-col">
+                {/* Navigation Bar */}
+                <header className="relative w-full">
+                  <nav
+                    aria-label="Primary"
+                    className="mx-auto flex max-w-7xl items-center justify-between px-8 py-6"
+                  >
+                    {/* Brand Name */}
+                    <a
+                      href="/"
+                      className="text-2xl font-semibold text-gray-900 transition-colors hover:text-gray-700"
+                    >
+                      SkyElite
+                    </a>
+
+                    {/* Desktop Menu Items */}
+                    <ul className="hidden items-center gap-8 md:flex">
+                      {NAV_ITEMS.map((item) => (
+                        <li key={item}>
+                          <a
+                            href={item === 'Start' ? '/' : '/operations.html?page=' + ({Story: 'strengthwithin', Rates: 'reports', Benefits: 'dashboard', FAQ: 'settings'}[item])}
+                            className="text-sm font-medium text-gray-900 transition-colors hover:text-gray-700"
+                          >
+                            {item}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <a href="/operations.html" className="hidden md:inline-flex rounded-full bg-[#202A36] px-4 py-2 text-sm font-medium text-white">Login / Sign up</a>
+                    {/* Mobile Hamburger Button */}
+                    <button
+                      type="button"
+                      aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                      aria-expanded={mobileMenuOpen}
+                      onClick={() => setMobileMenuOpen((prev) => !prev)}
+                      className="inline-flex items-center justify-center rounded-lg p-2 text-gray-900 transition-colors hover:text-gray-700 md:hidden"
+                    >
+                      {mobileMenuOpen ? (
+                        <XIcon className="h-6 w-6" />
+                      ) : (
+                        <MenuIcon className="h-6 w-6" />
+                      )}
+                    </button>
+                  </nav>
+
+                  {/* Mobile Dropdown Menu */}
+                  {mobileMenuOpen && (
+                    <div className="absolute left-4 right-4 top-full z-20 rounded-2xl bg-white/95 p-4 shadow-lg backdrop-blur-md md:hidden">
+                      <ul className="flex flex-col space-y-2"><li><a href="/operations.html" className="block rounded-lg px-4 py-2.5 text-base font-medium text-gray-900">Login / Sign up</a></li>
+                        {NAV_ITEMS.map((item) => (
+                          <li key={item}>
+                            <a
+                              href={item === 'Start' ? '/' : '/operations.html?page=' + ({Story: 'strengthwithin', Rates: 'reports', Benefits: 'dashboard', FAQ: 'settings'}[item])}
+                              onClick={() => setMobileMenuOpen(false)}
+                              className="block rounded-lg px-4 py-2.5 text-base font-medium text-gray-900 transition-colors hover:bg-gray-100 hover:text-gray-700"
+                            >
+                              {item}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </header>
+
+                {/* Main Content Area */}
+                <main className="flex flex-1 items-center justify-center px-6">
+                  <div className="-mt-10 flex flex-col items-center text-center sm:-mt-16 md:-mt-24">
+                    {/* Small Uppercase Label */}
+                    <span className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-600">
+                      PRIVATE JETS
+                    </span>
+
+                    {/* Overlapping Two-Line Heading */}
+                    <h1 className="flex flex-col items-center">
+                      <span className="bg-gradient-to-r from-[#7A5B22] via-[#C49D4E] to-[#7A5B22] bg-clip-text px-1 text-6xl font-normal leading-none tracking-tighter text-transparent md:text-7xl lg:text-8xl">
+                        Aero
+                      </span>
+                      <span className="-mt-[12px] bg-gradient-to-b from-[#263242] to-[#0D131B] bg-clip-text px-1 text-6xl font-normal leading-none tracking-tighter text-transparent md:text-7xl lg:text-8xl">
+                        Nexus
+                      </span>
+                    </h1>
+
+                    {/* Subtitle */}
+                    <p className="mt-4 mb-6 max-w-2xl text-lg text-gray-600 md:text-xl">
+                      Your dedication deserves recognition.
+                    </p>
+
+                    {/* CTA Buttons */}
+                    <div className="flex items-center justify-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => location.assign('/operations.html?page=flights')} className="rounded-full bg-gray-300 px-4 py-2 font-medium text-gray-800 transition-colors hover:bg-gray-400"
+                      >
+                        Flight Tracking
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setFlightMapOpen(true)}
+                        className="rounded-full bg-[#202A36] px-4 py-2 font-medium text-white transition-colors hover:bg-[#1a2229]"
+                      >
+                        Flight Map
+                      </button>
+                    </div>
+                  </div>
+                </main>
+              </div>
+            </section>
+
+            {/* Full-Screen Flight Map Overlay */}
+            {flightMapOpen && (
+              <div className="fixed inset-0 z-[100000] bg-[#F6F3EA]">
+                <button
+                  type="button"
+                  onClick={() => setFlightMapOpen(false)}
+                  className="fixed right-5 top-11 z-[100001] rounded-full border border-[#1C1A17]/20 bg-[#F6F3EA]/95 px-3.5 py-1.5 font-mono text-xs font-medium text-[#1C1A17] shadow-sm backdrop-blur transition-colors hover:bg-[#1C1A17] hover:text-[#F6F3EA] md:left-1/2 md:right-auto md:top-5 md:-translate-x-1/2"
+                >
+                  ← Back to AeroNexus
+                </button>
+                <iframe
+                  srcDoc={flightMapHtml}
+                  title="North America Flight Map"
+                  className="h-full w-full border-0"
+                  allow="autoplay"
+                />
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+  </body>
+</html>

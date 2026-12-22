@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aero Nexus — Enterprise Airport Operations & Safety Intelligence</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config={darkMode:'class',theme:{extend:{colors:{navy:{950:'#050C18',900:'#0A1628',800:'#10213A',700:'#193254'},skybrand:{400:'#38BDF8',500:'#0EA5E9',600:'#0284C7'}}}}};</script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+    body{font-family:'Inter',sans-serif;transition:background-color .35s ease,color .35s ease}
+    .glass-panel{background:rgba(255,255,255,.90);backdrop-filter:blur(14px);border:1px solid rgba(203,213,225,.75);transition:transform .25s cubic-bezier(.22,1,.36,1),box-shadow .25s ease}
+    .dark .glass-panel{background:rgba(10,22,40,.86);border:1px solid rgba(56,189,248,.18)}
+    .glass-dark{background:rgba(7,16,31,.80);backdrop-filter:blur(14px);border:1px solid rgba(56,189,248,.22)}
+    .card-hover:hover{transform:translateY(-2px);box-shadow:0 12px 28px -6px rgba(14,165,233,.18)}
+    .btn-smooth{transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease,opacity .2s ease}
+    .btn-smooth:hover:not(:disabled){transform:translateY(-1px)}
+    .btn-smooth:active:not(:disabled){transform:scale(.98)}
+    @keyframes kenBurnsSlow{0%{transform:scale(1) translate3d(0,0,0)}50%{transform:scale(1.07) translate3d(-1.5%,-1%,0)}100%{transform:scale(1) translate3d(0,0,0)}}
+    .bg-kenburns{animation:kenBurnsSlow 28s ease-in-out infinite;will-change:transform}
+    @keyframes fadeSlideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    .animate-enter{animation:fadeSlideUp .28s cubic-bezier(.22,1,.36,1) both}
+    @keyframes modalPopIn{from{opacity:0;transform:scale(.92) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+    .animate-modal{animation:modalPopIn .24s cubic-bezier(.22,1,.36,1) both}
+    @keyframes imgZoomFocus{from{opacity:.45;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+    .animate-img-focus{animation:imgZoomFocus .28s cubic-bezier(.22,1,.36,1) both}
+    @keyframes paxFlowDot{0%{transform:translateX(0);opacity:.25}50%{opacity:.95}100%{transform:translateX(44px);opacity:.25}}
+    .pax-flow-dot{animation:paxFlowDot 2.1s ease-in-out infinite}
+    @keyframes skeletonPulse{0%,100%{opacity:.45}50%{opacity:.85}}
+    .skeleton-bar{animation:skeletonPulse 1.3s ease-in-out infinite}
+    @keyframes dashFlow{to{stroke-dashoffset:-24}}
+    .animate-dash{animation:dashFlow 1.1s linear infinite}
+    @keyframes cloudDrift{0%{transform:translateX(-4%)}50%{transform:translateX(4%)}100%{transform:translateX(-4%)}}
+    .animate-cloud-drift{animation:cloudDrift 18s ease-in-out infinite}
+    @keyframes radarSweep{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+    .animate-radar{animation:radarSweep 6s linear infinite}
+    @keyframes surfaceMoveA{0%{left:12%;top:22%}50%{left:46%;top:22%}100%{left:12%;top:22%}}
+    .animate-surface-a{animation:surfaceMoveA 14s ease-in-out infinite}
+    @keyframes surfaceMoveB{0%{left:72%;top:64%}50%{left:34%;top:64%}100%{left:72%;top:64%}}
+    .animate-surface-b{animation:surfaceMoveB 12s ease-in-out infinite}
+    @keyframes typingBounce{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-4px);opacity:1}}
+    .typing-dot-1{animation:typingBounce 1.2s infinite 0s}.typing-dot-2{animation:typingBounce 1.2s infinite .18s}.typing-dot-3{animation:typingBounce 1.2s infinite .36s}
+    @keyframes fidsTicker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+    .fids-scroll{display:flex;width:max-content;animation:fidsTicker 34s linear infinite}.fids-scroll:hover{animation-play-state:paused}
+    @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+    .reduce-motion *,.reduce-motion *::before,.reduce-motion *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+    ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:#64748b;border-radius:9999px}
+    @media print{aside,header,.no-print,.bg-backdrop-layer{display:none!important}main{margin:0!important;padding:0!important;width:100%!important}}
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-navy-950 text-slate-800 dark:text-slate-100">
+  <div id="root"></div>
+
+  <script src="/supabase.js"></script>
+  <script type="text/babel" src="/auth-ui.jsx"></script>
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    const FALLBACK_IMG = "https://upload.wikimedia.org/wikipedia/commons/9/97/Dubai_International_Airport_Terminal_three.JPG";
+    const SECTION_BACKGROUNDS = {
+      home: { url: "https://upload.wikimedia.org/wikipedia/commons/0/00/Singapore_Changi_Airport_Terminal_4%2C_departure_hall_1.jpg", secondaryUrl: "https://upload.wikimedia.org/wikipedia/commons/2/2f/KLIA_jets3.jpg", caption: "Singapore Changi / KLIA Hub" },
+      dashboard: { url: "https://upload.wikimedia.org/wikipedia/commons/3/32/Air_Traffic_Control_Operations_aboard_George_Washington_%288249197%29.jpg", caption: "Airport Operations Command Centre" },
+      flights: { url: "https://images.unsplash.com/photo-1767868277770-d8cb69800992?fm=webp&q=75&w=1400&auto=format&fit=crop", caption: "Active Runway & Commercial Jetliner" },
+      disruptions: { url: "https://upload.wikimedia.org/wikipedia/commons/0/0d/Airbus_A320-214%2C_Air_Malta_AN2181411.jpg", caption: "Adverse Storm Front Approaching Apron" },
+      recovery: { url: "https://upload.wikimedia.org/wikipedia/commons/b/b8/Emergency_Operations_Center_Tour_%2826007366446%29.jpg", caption: "Disruption Recovery Control Room" },
+      simulator: { url: "https://upload.wikimedia.org/wikipedia/commons/9/97/Dubai_International_Airport_Terminal_three.JPG", caption: "Dubai International Airfield Overview" },
+      gates: { url: "https://upload.wikimedia.org/wikipedia/commons/d/d5/China_Southern_Boeing_787_B-209E_Kuala_Lumpur_2024_%2801%29.jpg", caption: "KLIA Widebody Jetbridge Gate" },
+      weather: { url: "https://upload.wikimedia.org/wikipedia/commons/8/8c/Norwegian_737-33V_LN-KKD.jpg", caption: "Runway Weather Monitoring" },
+      prediction: { url: "https://images.unsplash.com/photo-1722101130853-7760a9980818?fm=webp&q=75&w=1400&auto=format&fit=crop", caption: "Departure Lounge & FIDS" },
+      digital_twin: { url: "https://upload.wikimedia.org/wikipedia/commons/c/ca/AirAsia_X_Airbus_A330_9M-XXU_Kuala_Lumpur_2024_%2801%29.jpg", caption: "3D Digital Twin Airfield" },
+      passengers: { url: "https://upload.wikimedia.org/wikipedia/commons/2/27/Check-in_counter_at_Mumbai_International_Airport_T1_for_domestic_flights.jpg", caption: "Terminal Check-In & Concourse" },
+      resources: { url: "https://upload.wikimedia.org/wikipedia/commons/7/77/Airbus_A380-800_of_Lufthansa_in_Frankfurt_Germany_-_Aircraft_ground_handling_at_FRA_EDDF.jpg", caption: "Ground Handling & Baggage Ops" },
+      chatbot: { url: "https://upload.wikimedia.org/wikipedia/commons/f/fc/Check_in_terminal_3_haneda_airport_tokyo.jpg", caption: "Terminal 3 Passenger Assistance" },
+      alerts: { url: "https://upload.wikimedia.org/wikipedia/commons/3/32/Pope_Field_Air_Traffic_Control_Tower_%289206250542%29.jpg", caption: "ATC Tower & Alert Monitoring" },
+      decision: { url: "https://images.unsplash.com/photo-1758873268745-dd2cf0d677b5?fm=webp&q=75&w=1400&auto=format&fit=crop", caption: "Operations Strategy Briefing" },
+      reports: { url: "https://images.unsplash.com/photo-1737502483537-19b698ff7d00?fm=webp&q=75&w=1400&auto=format&fit=crop", caption: "Aviation Analytics Command" },
+      admin: { url: "https://images.unsplash.com/photo-1748256622734-92241ae7b43f?fm=webp&q=75&w=1400&auto=format&fit=crop", caption: "Airport Administrative Governance" },
+      settings: { url: "https://upload.wikimedia.org/wikipedia/commons/4/4d/Server_Room_%2822397102849%29.jpg", caption: "Infrastructure & Telemetry Servers" },
+      strengthwithin: { url: "https://upload.wikimedia.org/wikipedia/commons/b/b8/Emergency_Operations_Center_Tour_%2826007366446%29.jpg", caption: "Strength Within — Aviation Safety Intelligence" },
+      auth: { url: "https://upload.wikimedia.org/wikipedia/commons/a/ab/Airside_F_at_Tampa_International_Airport_nighttime_long_exposure.jpg", caption: "Airside Approach at Dusk" }
+    };
+
+    const SW_IMAGES = {
+      weather_shield: "https://upload.wikimedia.org/wikipedia/commons/0/0d/Airbus_A320-214%2C_Air_Malta_AN2181411.jpg",
+      wet_runway: "https://upload.wikimedia.org/wikipedia/commons/8/8c/Norwegian_737-33V_LN-KKD.jpg",
+      health_passport: "https://upload.wikimedia.org/wikipedia/commons/8/84/Sailors_conduct_maintenance_on_a_jet_engine_in_the_hangar_bay_of_USS_Dwight_D._Eisenhower._%2825686253733%29.jpg",
+      human_comm: "https://upload.wikimedia.org/wikipedia/commons/4/4b/RAPCON_DVIDS334724.jpg",
+      runway_safety: "https://upload.wikimedia.org/wikipedia/commons/2/2f/KLIA_jets3.jpg",
+      risk_chain: "https://upload.wikimedia.org/wikipedia/commons/b/b8/Emergency_Operations_Center_Tour_%2826007366446%29.jpg",
+      safety_memory: "https://images.unsplash.com/photo-1737502483537-19b698ff7d00?fm=webp&q=75&w=1400&auto=format&fit=crop",
+      virtual_inspector: "https://upload.wikimedia.org/wikipedia/commons/3/3d/Keeping_the_wings_golden_131017-G-HD137-402.jpg",
+      shift_guardian: "https://images.unsplash.com/photo-1758873268745-dd2cf0d677b5?fm=webp&q=75&w=1400&auto=format&fit=crop",
+      sensor_trust: "https://upload.wikimedia.org/wikipedia/commons/4/4d/Server_Room_%2822397102849%29.jpg",
+      second_opinion: "https://images.unsplash.com/photo-1748256622734-92241ae7b43f?fm=webp&q=75&w=1400&auto=format&fit=crop",
+      safety_simulator: "https://upload.wikimedia.org/wikipedia/commons/9/97/Dubai_International_Airport_Terminal_three.JPG",
+      emergency_coord: "https://upload.wikimedia.org/wikipedia/commons/b/b5/Rosenbauer_Panther_India.jpg",
+      ground_ops: "https://upload.wikimedia.org/wikipedia/commons/7/77/Airbus_A380-800_of_Lufthansa_in_Frankfurt_Germany_-_Aircraft_ground_handling_at_FRA_EDDF.jpg",
+      tower: "https://upload.wikimedia.org/wikipedia/commons/3/32/Pope_Field_Air_Traffic_Control_Tower_%289206250542%29.jpg",
+      widebody: "https://upload.wikimedia.org/wikipedia/commons/d/d5/China_Southern_Boeing_787_B-209E_Kuala_Lumpur_2024_%2801%29.jpg"
+    };
+
+    const AtmosphericCanvas = ({ mode = 'clear', enabled = true }) => {
+      const canvasRef = useRef(null);
+      useEffect(() => {
+        if (!enabled || !['rain', 'fog', 'storm'].includes(mode)) return;
+        const c = canvasRef.current; if (!c) return;
+        const ctx = c.getContext('2d'); let raf;
+        const resize = () => { c.width = c.offsetWidth; c.height = c.offsetHeight; };
+        resize(); window.addEventListener('resize', resize);
+        const drops = Array.from({ length: mode === 'fog' ? 24 : 95 }, () => ({ x: Math.random() * c.width, y: Math.random() * c.height, len: mode === 'fog' ? 140 + Math.random() * 150 : 14 + Math.random() * 18, speed: mode === 'fog' ? 0.4 + Math.random() * 0.6 : 11 + Math.random() * 7, alpha: mode === 'fog' ? 0.05 + Math.random() * 0.07 : 0.22 + Math.random() * 0.28 }));
+        const render = () => {
+          ctx.clearRect(0, 0, c.width, c.height);
+          drops.forEach(d => {
+            if (mode === 'fog') {
+              const g = ctx.createRadialGradient(d.x, d.y, 10, d.x, d.y, d.len);
+              g.addColorStop(0, `rgba(226,232,240,${d.alpha})`); g.addColorStop(1, 'rgba(226,232,240,0)');
+              ctx.fillStyle = g; ctx.beginPath(); ctx.arc(d.x, d.y, d.len, 0, Math.PI * 2); ctx.fill();
+              d.x += d.speed; if (d.x - d.len > c.width) d.x = -d.len;
+            } else {
+              ctx.strokeStyle = `rgba(186,230,253,${d.alpha})`; ctx.lineWidth = 1.2;
+              ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3, d.y + d.len); ctx.stroke();
+              d.y += d.speed; d.x -= 2.2; if (d.y > c.height) { d.y = -20; d.x = Math.random() * (c.width + 60); }
+            }
+          });
+          raf = requestAnimationFrame(render);
+        };
+        raf = requestAnimationFrame(render);
+        return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
+      }, [mode, enabled]);
+      if (!enabled || !['rain', 'fog', 'storm'].includes(mode)) return null;
+      return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none z-10" />;
+    };
+
+    const PhotorealisticBackdrop = ({ sectionKey, weatherMode = 'clear', animationsEnabled = true, darkOverlay = true }) => {
+      const bg = SECTION_BACKGROUNDS[sectionKey] || SECTION_BACKGROUNDS.dashboard;
+      const [src, setSrc] = useState(bg.url);
+      useEffect(() => { setSrc(bg.url); }, [bg.url]);
+      return (
+        <div className="bg-backdrop-layer fixed inset-0 z-0 overflow-hidden pointer-events-none">
+          <img src={src} alt={bg.caption} decoding="async" onError={() => { if (src !== FALLBACK_IMG) setSrc(FALLBACK_IMG); }} className={`w-full h-full object-cover ${animationsEnabled ? 'bg-kenburns' : ''}`} />
+          <div className={`absolute inset-0 ${darkOverlay ? 'bg-gradient-to-br from-navy-950/90 via-navy-900/80 to-slate-900/80' : 'bg-gradient-to-br from-slate-900/75 via-navy-900/70 to-sky-950/75'}`} />
+          <AtmosphericCanvas mode={weatherMode} enabled={animationsEnabled} />
+        </div>
+      );
+    };
+
+    const Icon = ({ name, className = "w-5 h-5" }) => {
+      const p = {
+        plane: "M12 19l9 2-9-18-9 18 9-2zm0 0v-8", home: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6",
+        dashboard: "M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z",
+        alert: "M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z",
+        sparkles: "M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z",
+        sliders: "M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4",
+        gate: "M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z", cloud: "M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z",
+        clock: "M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z", map: "M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7",
+        users: "M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z", box: "M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4",
+        chat: "M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z", bell: "M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9",
+        scale: "M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3", chart: "M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z",
+        shield: "M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z",
+        cog: "M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z",
+        logout: "M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1",
+        check: "M5 13l4 4L19 7", x: "M6 18L18 6M6 6l12 12", search: "M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z",
+        sun: "M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z",
+        moon: "M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z",
+        edit: "M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z",
+        menu: "M4 6h16M4 12h16M4 18h16", mic: "M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z",
+        volume: "M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z",
+        eye: "M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+      };
+      return <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={p[name] || p.plane} /></svg>;
+    };
+
+    const AnimatedNumber = ({ value, formatLocale = false }) => {
+      const n = Number(value) || 0, [disp, setDisp] = useState(n), prev = useRef(n);
+      useEffect(() => {
+        const s = prev.current, d = n - s; if (!d) return;
+        const t0 = performance.now(); let raf;
+        const step = (now) => { const t = Math.min(1, (now - t0) / 420); setDisp(Math.round(s + d * (1 - Math.pow(1 - t, 3)))); if (t < 1) raf = requestAnimationFrame(step); else prev.current = n; };
+        raf = requestAnimationFrame(step); return () => cancelAnimationFrame(raf);
+      }, [n]);
+      return <span>{formatLocale ? disp.toLocaleString() : disp}</span>;
+    };
+
+    const AeroNexusLogo = ({ size = "md" }) => (
+      <div className="flex items-center gap-2.5">
+        <div className={`flex items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-white shadow-lg border border-sky-300/30 ${size === 'lg' ? 'w-11 h-11' : 'w-9 h-9'}`}><Icon name="plane" className={size === 'lg' ? 'w-6 h-6' : 'w-5 h-5'} /></div>
+        <div><div className={`font-bold tracking-tight text-white leading-tight ${size === 'lg' ? 'text-xl' : 'text-sm'}`}>Aero Nexus</div><div className="text-[10px] text-sky-300 font-medium">Enterprise Airport Operations</div></div>
+      </div>
+    );
+
+    const ChartCanvas = ({ type, data, options, height = 220, animDuration = 450 }) => {
+      const canvasRef = useRef(null), chartRef = useRef(null);
+      useEffect(() => {
+        if (!canvasRef.current) return;
+        if (chartRef.current) chartRef.current.destroy();
+        chartRef.current = new Chart(canvasRef.current, { type, data, options: { responsive: true, maintainAspectRatio: false, animation: { duration: animDuration, easing: 'easeOutQuart' }, ...options } });
+        return () => { if (chartRef.current) chartRef.current.destroy(); };
+      }, [type, JSON.stringify(data), JSON.stringify(options), animDuration]);
+      return <div style={{ height: `${height}px`, position: 'relative' }}><canvas ref={canvasRef} /></div>;
+    };
+
+    const AIRLINES = [{ code: 'VY', name: 'Aero Nexus Air' }, { code: 'AI', name: 'Air India' }, { code: '6E', name: 'IndiGo' }, { code: 'UK', name: 'Vistara' }, { code: 'SG', name: 'SpiceJet' }];
+    const CITIES = ['HYD', 'DEL', 'BOM', 'BLR', 'MAA', 'CCU', 'GOI', 'PNQ', 'DXB', 'SIN', 'KUL'];
+
+    const createInitialData = (heavyRainMode = false) => {
+      const gates = [];
+      ['T1', 'T2', 'T3'].forEach((term, tIdx) => {
+        const count = tIdx < 2 ? 7 : 6;
+        for (let i = 1; i <= count; i++) {
+          const gNum = `${tIdx === 0 ? 'A' : tIdx === 1 ? 'B' : 'C'}${i}`, gIdx = gates.length;
+          let status = gIdx < 6 ? 'Occupied' : gIdx === 7 || gIdx === 12 ? 'Reserved' : 'Available';
+          if (heavyRainMode && gIdx >= 16) status = 'Unavailable'; else if (!heavyRainMode && gIdx === 19) status = 'Under Maintenance';
+          gates.push({ id: `G-${gNum}`, gateNumber: gNum, terminal: `Terminal ${tIdx + 1}`, capacity: i <= 3 ? 280 : 180, compatibility: i <= 3 ? 'Widebody & Narrowbody' : 'Narrowbody', status, assignedFlight: null });
+        }
+      });
+      const pad = (n) => String(n).padStart(2, '0'), flights = [];
+      for (let i = 0; i < 50; i++) {
+        const airline = AIRLINES[i % AIRLINES.length], flightNumber = i === 0 ? 'VY 102' : i === 1 ? 'AI 302' : i === 2 ? '6E 415' : i === 3 ? 'UK 811' : `${airline.code} ${300 + i * 7}`;
+        const hour = 6 + Math.floor(i / 3.2), min = (i * 15) % 60, schedDep = `${pad(hour)}:${pad(min)}`, arrHour = (hour + 2) % 24, schedArr = `${pad(arrHour)}:${pad(min)}`;
+        let status = 'On Time', delayMins = 0, reason = 'Normal Operations', progress = i === 0 ? 35 : 22 + (i % 7) * 11, phase = 'Taxiing';
+        if (heavyRainMode) {
+          if (i < 15) { status = 'Delayed'; delayMins = 45 + (i % 5) * 20; reason = i % 2 === 0 ? 'Heavy Rainfall' : 'Air Traffic Congestion'; progress = 28; phase = 'Ground Hold'; }
+          else if (i < 18) { status = 'Cancelled'; reason = 'Runway Flood Risk'; progress = 0; phase = 'Cancelled'; }
+          else if (i >= 42) { status = 'Departed'; progress = 72; phase = 'En Route'; } else if (i >= 36) { status = 'Arrived'; progress = 100; phase = 'At Gate'; } else if (i >= 32) { status = 'Boarding'; progress = 48; phase = 'Boarding'; }
+        } else {
+          if (i >= 1 && i < 10) { status = 'Delayed'; delayMins = 35 + (i % 4) * 20; reason = i % 3 === 0 ? 'Heavy Rainfall' : i % 3 === 1 ? 'Runway Maintenance' : 'Strong Winds'; progress = 32; phase = 'Ground Hold'; }
+          else if (i >= 10 && i < 14) { status = 'Cancelled'; reason = 'Aircraft Maintenance Delays'; progress = 0; phase = 'Cancelled'; }
+          else if (i >= 44) { status = 'Departed'; progress = 76; phase = 'En Route'; } else if (i >= 39) { status = 'Arrived'; progress = 100; phase = 'At Gate'; } else if (i >= 35) { status = 'Boarding'; progress = 52; phase = 'Boarding'; }
+        }
+        const estM = hour * 60 + min + delayMins, gateObj = gates[i % gates.length];
+        if (i < 6 && status !== 'Cancelled') { gateObj.assignedFlight = flightNumber; gateObj.status = 'Occupied'; }
+        flights.push({ id: `FL-${1000 + i}`, flightNumber, airline: i === 0 ? 'Aero Nexus Air' : airline.name, source: i === 0 ? 'HYD' : i % 2 === 0 ? 'HYD' : CITIES[(i + 1) % CITIES.length], destination: i === 0 ? 'SIN' : i % 2 === 0 ? CITIES[(i + 2) % CITIES.length] : 'HYD', scheduledDeparture: schedDep, estimatedDeparture: status === 'Cancelled' ? '--:--' : `${pad(Math.floor(estM / 60) % 24)}:${pad(estM % 60)}`, scheduledArrival: schedArr, gate: gateObj.gateNumber, terminal: gateObj.terminal, passengerCount: i === 0 ? 156 : i < 14 ? 105 : 135 + (i % 6) * 15, status, delayDuration: delayMins, disruptionReason: reason, routeProgress: progress, phase });
+      }
+      const disruptions = [
+        { id: 'DSP-01', category: 'Heavy Rainfall', severity: 'Critical', affectedFlightsCount: heavyRainMode ? 15 : 12, affectedPax: 920, location: 'Runway 09R/27L & Apron', detectedAt: '2h ago', status: 'Active', description: 'Precipitation > 42mm/hr reducing braking action and slowing turnarounds.' },
+        { id: 'DSP-02', category: 'Runway Maintenance', severity: 'High', affectedFlightsCount: 5, affectedPax: 460, location: 'Runway 09L', detectedAt: '3h ago', status: 'Active', description: 'Emergency surface lighting inspection.' },
+        { id: 'DSP-03', category: 'Strong Winds', severity: 'Moderate', affectedFlightsCount: 3, affectedPax: 310, location: 'Approach Corridor West', detectedAt: '4h ago', status: 'Active', description: 'Crosswind gusts reaching 28 knots.' },
+        { id: 'DSP-04', category: 'Gate Unavailability', severity: 'High', affectedFlightsCount: 3, affectedPax: 540, location: 'Terminal 3 Gates C3-C6', detectedAt: '1h ago', status: 'Active', description: 'Jetbridge hydraulic sensor fault.' },
+        { id: 'DSP-05', category: 'Baggage Handling Delays', severity: 'Moderate', affectedFlightsCount: 4, affectedPax: 420, location: 'T2 Carousel 4', detectedAt: '2h ago', status: 'Monitoring', description: 'Conveyor motor reset causing 25m lag.' },
+        { id: 'DSP-06', category: 'Dense Fog', severity: 'Low', affectedFlightsCount: 2, affectedPax: 180, location: 'Northern Sector', detectedAt: '6h ago', status: 'Resolved', description: 'Early morning mist cleared above 1500m RVR.' }
+      ];
+      const fNames = ['Aarav', 'Diya', 'Rohan', 'Sneha', 'Vikram', 'Ananya', 'Karthik', 'Meera', 'Arjun', 'Priya'], lNames = ['Sharma', 'Reddy', 'Patel', 'Nair', 'Iyer', 'Verma', 'Rao', 'Gupta'];
+      const passengers = Array.from({ length: 180 }, (_, i) => { const fl = flights[i % flights.length]; return { id: `PAX-${1001 + i}`, name: `${fNames[i % fNames.length]} ${lNames[(i * 3) % lNames.length]}`, flightNumber: fl.flightNumber, destination: fl.destination, travelStatus: fl.status === 'Cancelled' ? 'Disrupted - Rebooking' : fl.status === 'Delayed' ? 'Delayed Waiting' : 'Confirmed', delayDuration: fl.delayDuration, notificationStatus: fl.status === 'On Time' ? 'Checked In' : 'Pending Alert' }; });
+      const resTypes = ['Ground Staff', 'Baggage Handling Team', 'Passenger Assistance Team', 'Maintenance Team', 'Fuel & Ground Vehicle', 'Airport Gate Crew'];
+      const resources = Array.from({ length: 24 }, (_, i) => { const total = 10 + (i % 4) * 4, assigned = Math.min(total, 5 + (i % 6) * 2); return { id: `RES-${201 + i}`, name: `${resTypes[i % resTypes.length]} #${Math.floor(i / 6) + 1}`, category: resTypes[i % resTypes.length], terminal: `Terminal ${(i % 3) + 1}`, totalUnits: total, assignedUnits: assigned, status: assigned / total > 0.85 ? 'Shortage Alert' : assigned / total > 0.65 ? 'High Load' : 'Available' }; });
+      const weatherRecords = Array.from({ length: 16 }, (_, i) => { const rain = i >= 5 && i <= 10 ? 30 + (i % 4) * 5 : 4 + (i % 3) * 2; return { id: `WX-${i + 1}`, time: `${pad((i + 5) % 24)}:00`, temp: 25 + (i % 5), humidity: rain > 20 ? 92 : 68, rainfall: rain, windSpeed: rain > 20 ? 18 + (i % 6) : 10 + (i % 4), visibility: rain > 20 ? 6 : 10, condition: rain > 25 ? 'Heavy Rain' : rain > 10 ? 'Light Showers' : 'Clear', thunderProb: rain > 25 ? 78 : 22 }; });
+      const recoveryPlans = [
+        { id: 'RP-101', title: 'Heavy Rainfall T2 Gate Reallocation & Slot Recovery', disruptionType: 'Heavy Rainfall', priority: 'Critical', status: 'Pending Approval', createdAt: '15 mins ago', summary: 'Airport experiencing heavy rainfall (42mm/hr). Recommend shifting delayed arrivals to Terminal 2 standby gates (B5–B7).', steps: ['Shift AI 302, 6E 415, and UK 811 arrivals to covered Terminal 2 gates B5–B7.', 'Deploy 2 reserve ground turnaround crews to Terminal 2 Apron.', 'Stagger departure pushbacks by 10-minute intervals.', 'Send multilingual gate updates to affected passengers.'], alternativeGate: 'B5, B6, B7 (Terminal 2)', estRecoveryTime: '95 mins', estPaxWait: '28 mins', limitations: 'Advisory only — requires Airport Manager authorization.', approvedBy: null },
+        { id: 'RP-102', title: 'Runway 09L Maintenance Single-Runway Sequencing', disruptionType: 'Runway Maintenance', priority: 'High', status: 'Approved', createdAt: '2 hours ago', summary: 'Sequence departures and arrivals onto Runway 09R/27L using alternating slot optimization.', steps: ['Prioritize widebodies on Runway 09R.', 'Maintain 150s separation.', 'Coordinate Follow-Me escort.'], alternativeGate: 'A6 (Terminal 1)', estRecoveryTime: '60 mins', estPaxWait: '20 mins', limitations: 'Maximum 28 movements/hour cap.', approvedBy: 'Akash Borra (Airport Manager)' }
+      ];
+      const alerts = [
+        { id: 'ALT-1', category: 'Weather Alerts', severity: 'Critical', title: 'Heavy Rainfall & Wet Runway Advisory', message: 'Rainfall intensity at 42mm/hr. Delay probability 78%.', time: '10m ago', read: false, resolved: false },
+        { id: 'ALT-2', category: 'Flight Delay Alerts', severity: 'High', title: 'Flight AI 302 Delayed (+55 mins)', message: 'Inbound weather hold affecting Turnaround at Gate A2.', time: '18m ago', read: false, resolved: false },
+        { id: 'ALT-3', category: 'Gate Conflict Alerts', severity: 'High', title: 'Terminal 3 Gate C4 Hydraulic Fault', message: 'Reassign incoming narrowbody flight to Gate B6.', time: '32m ago', read: false, resolved: false },
+        { id: 'ALT-4', category: 'Recovery Plan Alerts', severity: 'Moderate', title: 'AI Recovery Plan RP-101 Ready for Approval', message: 'Gemini AI generated 4-step plan for Heavy Rainfall.', time: '15m ago', read: true, resolved: false }
+      ];
+      const incidentLedger = [{ id: 'INC-901', time: '16:15', flight: 'AI 302', disruption: 'Heavy Rainfall', action: 'Reallocated to T2 Covered Gate', status: 'Monitoring' }, { id: 'INC-902', time: '14:40', flight: 'SG 328', disruption: 'Runway Maintenance', action: 'RP-102 Approved by Manager', status: 'Recovered' }];
+      return { flights, gates, disruptions, passengers, resources, weatherRecords, recoveryPlans, alerts, incidentLedger };
+    };
+
+    function App() {
+      const VALID_PAGES = new Set(['dashboard','flights','disruptions','recovery','simulator','gates','weather','prediction','digital_twin','passengers','resources','chatbot','alerts','decision','reports','profile','settings','strengthwithin']);
+      const requestedPage = new URLSearchParams(location.search).get('page');
+      const [darkMode, setDarkMode] = useState(true), [user, setUser] = useState(null), [authView, setAuthView] = useState('loading'), [activePage, setActivePage] = useState(VALID_PAGES.has(requestedPage) ? requestedPage : 'dashboard'), [sidebarOpen, setSidebarOpen] = useState(false), [logoutModalOpen, setLogoutModalOpen] = useState(false);
+      const initial = useMemo(() => createInitialData(false), []);
+      const [flights, setFlights] = useState(initial.flights), [gates, setGates] = useState(initial.gates), [disruptions, setDisruptions] = useState(initial.disruptions), [passengers, setPassengers] = useState(initial.passengers);
+      const [resources, setResources] = useState(initial.resources), [weatherRecords, setWeatherRecords] = useState(initial.weatherRecords), [recoveryPlans, setRecoveryPlans] = useState(initial.recoveryPlans), [alerts, setAlerts] = useState(initial.alerts), [incidentLedger, setIncidentLedger] = useState(initial.incidentLedger);
+      
+      const [activityLogs, setActivityLogs] = useState([{ id: 1, time: '18:45', actor: 'AI Engine', action: 'Detected Heavy Rainfall disruption impacting 12 flights' }, { id: 2, time: '18:48', actor: 'Gemini AI', action: 'Generated Recovery Plan RP-101 awaiting manager approval' }]);
+      const [vy102Sim, setVy102Sim] = useState({ running: false, step: 0, active: false, log: [] });
+      const [settings, setSettings] = useState({ language: 'English', aiModel: 'gemini-2.5-flash', geminiApiKey: '', animationsEnabled: true, liveWeatherMode: false });
+      const [toast, setToast] = useState(null), [globalSearch, setGlobalSearch] = useState(''), [floatingChatOpen, setFloatingChatOpen] = useState(false);
+      const notify = (msg, type = 'success') => { setToast({ msg, type }); setTimeout(() => setToast(null), 3500); };
+      const logActivity = (action) => { const now = new Date(); setActivityLogs(prev => [{ id: Date.now() + Math.random(), time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, actor: user?.name || 'System', action }, ...prev.slice(0, 29)]); };
+      useEffect(() => { document.documentElement.classList.toggle('dark', darkMode); }, [darkMode]);
+      useEffect(() => { document.documentElement.classList.toggle('reduce-motion', !settings.animationsEnabled); }, [settings.animationsEnabled]);
+
+      const stats = useMemo(() => {
+        const total = flights.length, delayed = flights.filter(f => f.status === 'Delayed').length, cancelled = flights.filter(f => f.status === 'Cancelled').length, departed = flights.filter(f => f.status === 'Departed').length, arrived = flights.filter(f => f.status === 'Arrived').length, onTime = total - delayed - cancelled;
+        const activeDis = disruptions.filter(d => d.status === 'Active').length, availGates = gates.filter(g => g.status === 'Available').length, occGates = gates.filter(g => g.status === 'Occupied').length;
+        const affectedPax = flights.filter(f => f.status === 'Delayed' || f.status === 'Cancelled').reduce((s, f) => s + f.passengerCount, 0), delayedList = flights.filter(f => f.delayDuration > 0);
+        const avgDelay = delayedList.length ? Math.round(delayedList.reduce((s, f) => s + f.delayDuration, 0) / delayedList.length) : 0, approvedCount = recoveryPlans.filter(r => r.status === 'Approved').length;
+        return { total, onTime, delayed, cancelled, departed, arrived, activeDis, availGates, occGates, totalGates: gates.length, affectedPax, avgDelay, recoveryRate: recoveryPlans.length ? Math.min(98, Math.round((approvedCount / recoveryPlans.length) * 100) + 38) : 88 };
+      }, [flights, gates, disruptions, recoveryPlans]);
+
+      const canApproveOps = user && (user.role === 'Super Admin' || user.role === 'Airport Manager');
+      const activeWeatherCond = useMemo(() => {
+        const wx = weatherRecords[7] || weatherRecords[0];
+        if (disruptions.some(d => d.category.includes('Fog') && d.status === 'Active') || wx.condition.toLowerCase().includes('fog')) return 'fog';
+        return wx.condition.toLowerCase().includes('rain') ? 'rain' : 'clear';
+      }, [weatherRecords, disruptions]);
+
+      const loadDemoScenario = (heavyRain) => {
+        const d = createInitialData(heavyRain);
+        setFlights(d.flights); setGates(d.gates); setDisruptions(d.disruptions); setPassengers(d.passengers); setResources(d.resources); setWeatherRecords(d.weatherRecords); setRecoveryPlans(d.recoveryPlans); setAlerts(d.alerts); setIncidentLedger(d.incidentLedger);
+        setVy102Sim({ running: false, step: 0, active: false, log: [] });
+        notify(heavyRain ? 'Heavy Rainfall Demo Scenario Activated!' : 'Standard Demonstration Dataset Restored.');
+      };
+
+      const runVY102FogSimulation = () => {
+        if (vy102Sim.running) return;
+        setVy102Sim({ running: true, step: 1, active: false, log: ['Initializing VY 102 Heavy Fog telemetry...'] });
+        const dly = settings.animationsEnabled ? 380 : 40;
+        setTimeout(() => {
+          setFlights(prev => prev.map(f => { if (f.flightNumber !== 'VY 102') return f; const [hh, mm] = f.scheduledDeparture.split(':').map(Number), tM = hh * 60 + mm + 30; return { ...f, status: 'Delayed', delayDuration: 30, phase: 'Ground Hold', estimatedDeparture: `${String(Math.floor(tM / 60) % 24).padStart(2, '0')}:${String(tM % 60).padStart(2, '0')}`, disruptionReason: 'Heavy Fog (RVR 350m)' }; }));
+          setWeatherRecords(prev => prev.map((w, idx) => idx === 7 ? { ...w, condition: 'Heavy Fog', visibility: 1, windSpeed: 12, thunderProb: 82 } : w));
+          setVy102Sim(s => ({ ...s, step: 2, log: [...s.log, 'VY 102 delayed +30 mins (Heavy Fog, Vis 1km).'] }));
+        }, dly);
+        setTimeout(() => {
+          const fogDis = { id: 'DSP-VY102', category: 'Heavy Fog', severity: 'High', affectedFlightsCount: 1, affectedPax: 156, location: 'Runway 09R & T1 Approach', detectedAt: 'Just now', status: 'Active', description: 'Dense advection fog (RVR 350m) delaying VY 102 by 30m.' };
+          setDisruptions(prev => [fogDis, ...prev.filter(d => d.id !== 'DSP-VY102')]);
+          setAlerts(prev => [{ id: 'ALT-VY102', category: 'Flight Delay Alerts', severity: 'High', title: 'VY 102 Delayed +30 mins — Heavy Fog', message: 'AI detected Heavy Fog impacting VY 102 (156 pax). Gate B5 reserved.', time: 'Just now', read: false, resolved: false }, ...prev.filter(a => a.id !== 'ALT-VY102')]);
+          setVy102Sim(s => ({ ...s, step: 3, log: [...s.log, 'Disruption Detection & Alert Centre notified.'] }));
+        }, dly * 2);
+        setTimeout(() => {
+          setGates(prev => prev.map(g => g.gateNumber === 'B5' ? { ...g, status: 'Reserved', assignedFlight: 'VY 102 (Alt)' } : g));
+          const vyPlan = { id: 'RP-VY102', title: 'VY 102 Heavy Fog Recovery & Gate B5 Reallocation', disruptionType: 'Heavy Fog', priority: 'High', status: 'Pending Approval', createdAt: 'Just now', summary: 'Flight VY 102 delayed 30m due to heavy fog (visibility 1km). Reserve Gate B5 & deploy fog guidance.', steps: ['Reserve Gate B5 (T2) with CAT-III access for VY 102.', 'Assign Follow-Me Fog Vehicle & Crew.', 'Send multilingual pax updates.'], alternativeGate: 'B5 (Terminal 2 — Reserved)', estRecoveryTime: '35 mins', estPaxWait: '30 mins', limitations: 'Advisory only — requires Airport Manager approval.', approvedBy: null };
+          setRecoveryPlans(prev => [vyPlan, ...prev.filter(p => p.id !== 'RP-VY102')]);
+          setVy102Sim(s => ({ ...s, step: 4, log: [...s.log, 'Gate B5 Reserved & AI Plan RP-VY102 created.'] }));
+        }, dly * 3);
+        setTimeout(() => {
+          setPassengers(prev => prev.map(p => p.flightNumber === 'VY 102' ? { ...p, travelStatus: 'Delayed Waiting', delayDuration: 30, notificationStatus: 'Prepared' } : p));
+          setVy102Sim(s => ({ running: false, step: 5, active: true, log: [...s.log, 'All modules & Strength Within synced!'] }));
+          logActivity('Executed VY 102 Heavy Fog Simulation'); notify('VY 102 Heavy Fog Simulation Complete!');
+        }, dly * 4);
+      };
+
+      const unreadAlertsCount = alerts.filter(a => !a.read).length;
+      const [client, setClient] = useState(null), [authError, setAuthError] = useState(''), [consoleNav, setConsoleNav] = useState(null);
+      useEffect(() => {
+        let subscription, heartbeat, cancelled = false;
+        getAuthClient().then(c => {
+          if (cancelled) return; setClient(c);
+          heartbeat = setInterval(async () => {
+            try {
+              const {data} = await c.auth.getSession();
+              if (!data.session) return;
+              const headers = c.__mode === 'local' ? {'Content-Type':'application/json'} : {'Content-Type':'application/json',Authorization:'Bearer '+data.session.access_token};
+              const r = await fetch('/api/presence',{method:'POST',credentials:'same-origin',headers,body:'{}'});
+              if (r.status === 401) { await c.auth.signOut(); setUser(null); setAuthView('login'); }
+            } catch {}
+          }, 30000);
+          const applyUser = async (session) => {
+            try {
+              if (!session) { if (!cancelled) { setUser(null); setConsoleNav(null); setAuthView(v => ['register','forgot'].includes(v) ? v : 'login'); } return; }
+              const {data, error} = await c.auth.getUser();
+              if (cancelled) return;
+              if (error || !data.user) { setUser(null); setConsoleNav(null); setAuthView('login'); return; }
+              const u = data.user;
+              const headers = c.__mode === 'local' ? {'Content-Type':'application/json'} : {'Content-Type':'application/json',Authorization:'Bearer '+session.access_token};
+              const accessResponse = await fetch('/api/presence',{method:'POST',credentials:'same-origin',headers,body:'{}'});
+              if (!accessResponse.ok) { await c.auth.signOut(); setUser(null); setConsoleNav(null); setAuthError('Your account is unavailable. Please contact support.'); setAuthView('login'); return; }
+              const {data: profile} = await c.from('profiles').select('full_name, avatar_url').eq('id',u.id).maybeSingle();
+              if (!cancelled) { setAuthError(''); setConsoleNav(c.getConsoleNav ? c.getConsoleNav() : null); setUser({id:u.id,email:u.email,name:profile?.full_name || u.user_metadata?.full_name || u.email,avatar:profile?.avatar_url || '',role:'User'}); }
+            } catch {
+              if (!cancelled) { setUser(null); setConsoleNav(null); setAuthError('Could not verify your session. Please sign in again.'); setAuthView('login'); }
+            }
+          };
+          subscription = c.auth.onAuthStateChange((event, session) => {
+            if (event === 'PASSWORD_RECOVERY') { setAuthView('recovery'); if (session) setTimeout(() => applyUser(session), 0); return; }
+            if (event === 'SIGNED_OUT') { setUser(null); setConsoleNav(null); setAuthView('login'); return; }
+            if (session) { setTimeout(() => applyUser(session), 0); setAuthView(v => v === 'recovery' ? v : 'app'); }
+            else if (event === 'INITIAL_SESSION') setAuthView(v => v === 'recovery' ? v : 'login');
+          }).data.subscription;
+        }).catch(e => { if (!cancelled) { setAuthError(e.message); setAuthView('login'); } });
+        return () => { cancelled = true; clearInterval(heartbeat); subscription?.unsubscribe(); };
+      }, []);
+      const confirmLogout = async () => {
+        setLogoutModalOpen(false);
+        try {
+          if (client) {
+            const {error} = await client.auth.signOut();
+            if (error) { notify(error.message, 'error'); return; }
+          }
+          await fetch('/api/session/logout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});
+          setUser(null);
+          setConsoleNav(null);
+          setActivePage('dashboard');
+          setAuthError('');
+          setAuthView('login');
+        } catch (err) {
+          notify(err.message || 'Could not sign out.', 'error');
+        }
+      };
+      if (authView === 'loading' || (authView === 'app' && !user)) return <div className="min-h-screen bg-navy-950 text-white flex items-center justify-center">Loading session…</div>;
+      if (['login','register','forgot','recovery'].includes(authView)) return <Authentication client={client} view={authView} setView={setAuthView} configError={authError} onClearError={() => setAuthError('')} onAuthenticated={() => { setAuthError(''); setAuthView('app'); }} />;
+
+      if (authView === 'landing') {
+        return (
+          <div className="min-h-screen relative text-white flex flex-col overflow-x-hidden">
+            <PhotorealisticBackdrop sectionKey="home" weatherMode={activeWeatherCond} animationsEnabled={settings.animationsEnabled} />
+            <nav className="relative z-20 max-w-7xl mx-auto w-full px-6 py-4 flex items-center justify-between"><a href="/" aria-label="SkyElite home"><AeroNexusLogo size="lg" /></a><div className="flex items-center gap-3"><button onClick={() => setAuthView('login')} className="btn-smooth px-4 py-2 rounded-lg text-sm font-medium border border-sky-400/40 bg-navy-900/60">Login</button><button onClick={() => setAuthView('register')} className="btn-smooth px-4 py-2 rounded-lg text-sm font-medium bg-sky-500">Register</button><button onClick={() => { if (!user) { setAuthView('login'); return; } setAuthView('app'); setActivePage('dashboard'); }} className="btn-smooth px-4 py-2 rounded-lg text-sm font-semibold bg-purple-600">Operations Centre</button></div></nav>
+            <section className="relative z-10 flex-1 flex items-center max-w-7xl mx-auto w-full px-6 py-10">
+              <div className="grid lg:grid-cols-12 gap-8 items-center w-full">
+                <div className="lg:col-span-7 space-y-5 animate-enter">
+                  <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-200 text-xs font-semibold"><Icon name="sparkles" className="w-4 h-4" /> International Airport Operations & Safety Intelligence (Simulated)</span>
+                  <h1 className="text-4xl lg:text-6xl font-extrabold">Aero <span className="text-sky-400">Nexus</span></h1>
+                  <p className="text-xl font-medium text-sky-100">“Predict Disruptions. Optimize Operations. Restore Flight Flow.”</p>
+                  <div className="flex flex-wrap gap-3 pt-2">
+                    <button onClick={() => { if (!user) { setAuthView('login'); return; } setAuthView('app'); setActivePage('dashboard'); }} className="btn-smooth px-6 py-3 rounded-xl bg-sky-500 font-semibold flex items-center gap-2"><Icon name="dashboard" className="w-5 h-5" /> Command Dashboard</button>
+                    <button onClick={() => { if (!user) { setAuthView('login'); return; } setAuthView('app'); setActivePage('strengthwithin'); }} className="btn-smooth px-6 py-3 rounded-xl bg-indigo-600 font-semibold flex items-center gap-2"><Icon name="shield" className="w-5 h-5" /> Strength Within</button>
+                    <button onClick={() => { if (!user) { setAuthView('login'); return; } setAuthView('app'); setActivePage('dashboard'); runVY102FogSimulation(); }} className="btn-smooth px-6 py-3 rounded-xl border border-amber-400/60 bg-navy-950/60 text-amber-300 font-semibold">Run VY 102 Fog Simulation</button>
+                  </div>
+                </div>
+                <div className="lg:col-span-5 glass-dark rounded-2xl p-5 space-y-4">
+                  <div className="relative h-48 rounded-xl overflow-hidden"><img src={SECTION_BACKGROUNDS.home.secondaryUrl} onError={e => { e.target.src = FALLBACK_IMG; }} alt="Terminal Apron" className={`w-full h-full object-cover ${settings.animationsEnabled ? 'bg-kenburns' : ''}`} /><div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 to-transparent flex items-end p-4"><div className="text-xl font-bold"><AnimatedNumber value={stats.total} /> Flights • {stats.availGates}/{stats.totalGates} Gates Ready</div></div></div>
+                  <div className="grid grid-cols-3 gap-3 text-center"><div className="p-3 rounded-xl bg-navy-950/75"><div className="text-xl font-bold text-emerald-400"><AnimatedNumber value={stats.onTime} /></div><div className="text-[11px]">On-Time</div></div><div className="p-3 rounded-xl bg-navy-950/75"><div className="text-xl font-bold text-amber-400"><AnimatedNumber value={stats.delayed} /></div><div className="text-[11px]">Delayed</div></div><div className="p-3 rounded-xl bg-navy-950/75"><div className="text-xl font-bold text-rose-400"><AnimatedNumber value={stats.cancelled} /></div><div className="text-[11px]">Cancelled</div></div></div>
+                </div>
+              </div>
+            </section>
+          </div>
+        );
+      }
+
+      const SIDEBAR_ITEMS = [
+        { id: 'home', label: 'Home', icon: 'home' }, { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' }, { id: 'flights', label: 'Flight Management', icon: 'plane' },
+        { id: 'disruptions', label: 'Disruption Detection', icon: 'alert' }, { id: 'recovery', label: 'AI Recovery Planner', icon: 'sparkles' }, { id: 'simulator', label: 'What-If Simulator', icon: 'sliders' },
+        { id: 'gates', label: 'Smart Gate Allocation', icon: 'gate' }, { id: 'weather', label: 'Weather Monitoring', icon: 'cloud' }, { id: 'prediction', label: 'Delay Prediction', icon: 'clock' },
+        { id: 'digital_twin', label: 'Digital Twin Airport', icon: 'map' }, { id: 'passengers', label: 'Passenger Management', icon: 'users' }, { id: 'resources', label: 'Resource Management', icon: 'box' },
+        { id: 'chatbot', label: 'AI Chatbot', icon: 'chat' }, { id: 'alerts', label: 'Alert Centre', icon: 'bell', badge: unreadAlertsCount }, { id: 'decision', label: 'Decision Support', icon: 'scale' },
+        { id: 'reports', label: 'Reports & Analytics', icon: 'chart' }, { id: 'settings', label: 'Settings', icon: 'cog' },
+        { id: 'strengthwithin', label: 'Strength Within', icon: 'sparkles' },
+        { id: 'profile', label: 'Profile', icon: 'users' }, { id: 'logout', label: 'Logout', icon: 'logout' }
+      ];
+
+      const handleMenuClick = (id) => { setSidebarOpen(false); if (id === 'home') { setAuthView('landing'); return; } if (id === 'logout') { setLogoutModalOpen(true); return; } setActivePage(id); };
+      const chartAnimDur = settings.animationsEnabled ? 450 : 0;
+      const backdropWeather = (activePage === 'disruptions' || activePage === 'weather') ? (activeWeatherCond === 'clear' ? 'rain' : activeWeatherCond) : (activeWeatherCond === 'fog' ? 'fog' : 'clear');
+
+      return (
+        <div className="min-h-screen flex relative overflow-x-hidden">
+          <PhotorealisticBackdrop sectionKey={activePage} weatherMode={backdropWeather} animationsEnabled={settings.animationsEnabled} darkOverlay={darkMode} />
+          {sidebarOpen && <div onClick={() => setSidebarOpen(false)} className="fixed inset-0 bg-black/60 z-30 lg:hidden" />}
+          <aside className={`fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-navy-950/95 backdrop-blur-xl text-slate-200 flex flex-col border-r border-sky-400/15 transition-transform duration-300 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+            <div className="p-4 border-b border-slate-800/80 flex items-center justify-between"><a href="/" aria-label="SkyElite home"><AeroNexusLogo /></a><button onClick={() => setSidebarOpen(false)} className="lg:hidden text-slate-400"><Icon name="x" /></button></div>
+            <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-0.5">
+              {SIDEBAR_ITEMS.map(item => (
+                <React.Fragment key={item.id}>
+                  {item.id === 'logout' && consoleNav && (
+                    <a href={consoleNav.href} className="btn-smooth w-full flex items-center justify-between px-3 py-2 mt-2 rounded-xl text-xs font-semibold text-sky-300 bg-sky-500/15 border border-sky-400/35 hover:bg-sky-500/25 hover:text-sky-100">
+                      <span className="flex items-center gap-2.5"><Icon name="shield" className="w-4 h-4 shrink-0" /><span>{consoleNav.label}</span></span>
+                    </a>
+                  )}
+                  <button onClick={() => handleMenuClick(item.id)} className={`btn-smooth w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium ${activePage === item.id ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-md shadow-sky-500/25' : item.id === 'logout' ? 'text-rose-300 hover:bg-rose-500/10 mt-1' : 'text-slate-300 hover:bg-navy-800/80 hover:text-white'}`}>
+                    <span className="flex items-center gap-2.5"><Icon name={item.icon} className="w-4 h-4 shrink-0" /><span>{item.label}</span></span>
+                    {item.badge > 0 && <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-rose-500 text-white">{item.badge}</span>}
+                  </button>
+                </React.Fragment>
+              ))}
+            </nav>
+            <div className="p-3 border-t border-slate-800/80 text-[10px] text-slate-400 truncate">Scene: <span className="text-sky-300">{SECTION_BACKGROUNDS[activePage]?.caption}</span></div>
+          </aside>
+
+          <div className="flex-1 flex flex-col min-w-0 relative z-10">
+            <header className="sticky top-0 z-20 h-16 bg-white/85 dark:bg-navy-950/85 backdrop-blur-xl border-b border-slate-200/70 dark:border-sky-400/15 px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2 sm:gap-3">
+              <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 max-w-xl">
+                <button onClick={() => setSidebarOpen(true)} className="lg:hidden p-2 rounded-lg shrink-0 hover:bg-slate-200/50 dark:hover:bg-navy-800"><Icon name="menu" /></button>
+                <div className="relative flex-1 min-w-0"><Icon name="search" className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" /><input value={globalSearch} onChange={e => setGlobalSearch(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && globalSearch.trim()) setActivePage('flights'); }} placeholder="Search flights, gates, alerts..." className="w-full pl-9 pr-3 py-2 text-xs rounded-xl bg-slate-100/90 dark:bg-navy-900/90 border border-slate-300/60 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500" /></div>
+              </div>
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <span className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-300 text-[10px] font-bold border border-sky-500/30">● SIMULATED OPS DATA</span>
+                <button onClick={runVY102FogSimulation} disabled={vy102Sim.running} className="btn-smooth hidden sm:inline-flex px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white text-xs font-semibold shadow-sm">{vy102Sim.running ? 'Simulating VY 102...' : 'VY 102 Fog Demo'}</button>
+                <button onClick={() => loadDemoScenario(true)} className="btn-smooth hidden md:flex items-center px-2.5 py-1.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30 text-xs font-semibold">Rain Demo</button>
+                {consoleNav && <a href={consoleNav.href} className="btn-smooth hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-400/35 hover:bg-sky-500/25 text-xs font-semibold backdrop-blur-sm"><Icon name="shield" className="w-3.5 h-3.5" /><span>{consoleNav.label}</span></a>}
+                <button onClick={() => setDarkMode(!darkMode)} className="btn-smooth p-2 rounded-xl bg-slate-200/70 dark:bg-navy-800"><Icon name={darkMode ? 'sun' : 'moon'} className="w-4 h-4 text-sky-500" /></button>
+                <button onClick={() => setActivePage('alerts')} className="btn-smooth relative p-2 rounded-xl bg-slate-200/70 dark:bg-navy-800"><Icon name="bell" className="w-4 h-4" />{unreadAlertsCount > 0 && <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500" />}</button>
+                {user && <div onClick={() => setActivePage('profile')} role="button" tabIndex="0" onKeyDown={e => { if (e.key === 'Enter') setActivePage('profile'); }} className="cursor-pointer flex items-center gap-2 pl-2 border-l border-slate-300/40 dark:border-slate-700"><div className="w-8 h-8 rounded-full bg-gradient-to-br from-sky-500 to-blue-700 text-white flex items-center justify-center text-xs font-bold">{(user.name || user.email || 'U').trim().split(/\s+/).map(n => n[0]).join('').slice(0, 2).toUpperCase()}</div><div className="hidden sm:block leading-tight"><div className="text-xs font-semibold">{user.name}</div><div className="text-[10px] text-slate-500 dark:text-sky-300">{user.role}</div></div></div>}
+              </div>
+            </header>
+
+            {(vy102Sim.running || vy102Sim.active) && (
+              <div className="mx-4 lg:mx-6 mt-4 p-3.5 rounded-2xl glass-dark text-white shadow-lg animate-enter">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-bold"><span className={`w-2.5 h-2.5 rounded-full ${vy102Sim.running ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}`} /><span>VY 102 Heavy Fog Simulation ({vy102Sim.step}/5)</span></div>
+                  <div className="flex flex-wrap gap-1.5 text-[11px]">{[['flights', 'Flights'], ['alerts', 'Alerts'], ['recovery', 'Recovery'], ['gates', 'Gates'], ['digital_twin', '3D Twin'], ['strengthwithin', 'Strength Within']].map(([pg, lbl]) => <button key={pg} onClick={() => setActivePage(pg)} className="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20">{lbl}</button>)}<button onClick={() => setVy102Sim(s => ({ ...s, active: false }))} className="px-2 py-0.5 rounded bg-rose-500/30">Hide</button></div>
+                </div>
+                <div className="mt-2 grid sm:grid-cols-2 lg:grid-cols-4 gap-1.5 text-[11px] text-sky-200">{vy102Sim.log.slice(-4).map((line, i) => <div key={i} className="truncate">{line}</div>)}</div>
+              </div>
+            )}
+
+            <main key={activePage} className="flex-1 p-4 lg:p-6 space-y-6 animate-enter">
+              {activePage === 'dashboard' && <DashboardPage stats={stats} flights={flights} disruptions={disruptions} weatherRecords={weatherRecords} recoveryPlans={recoveryPlans} setActivePage={setActivePage} darkMode={darkMode} chartAnimDur={chartAnimDur} />}
+              {activePage === 'flights' && <FlightManagementPage flights={flights} setFlights={setFlights} gates={gates} globalSearch={globalSearch} notify={notify} logActivity={logActivity} />}
+              {activePage === 'disruptions' && <DisruptionDetectionPage disruptions={disruptions} setDisruptions={setDisruptions} setAlerts={setAlerts} setActivePage={setActivePage} notify={notify} logActivity={logActivity} />}
+              {activePage === 'recovery' && <RecoveryPlannerPage recoveryPlans={recoveryPlans} setRecoveryPlans={setRecoveryPlans} gates={gates} canApproveOps={canApproveOps} user={user} settings={settings} notify={notify} logActivity={logActivity} />}
+              {activePage === 'simulator' && <WhatIfSimulatorPage darkMode={darkMode} chartAnimDur={chartAnimDur} notify={notify} logActivity={logActivity} />}
+              {activePage === 'gates' && <SmartGatePage gates={gates} setGates={setGates} flights={flights} setFlights={setFlights} canApproveOps={canApproveOps} notify={notify} logActivity={logActivity} />}
+              {activePage === 'weather' && <WeatherMonitoringPage weatherRecords={weatherRecords} setWeatherRecords={setWeatherRecords} settings={settings} setSettings={setSettings} darkMode={darkMode} chartAnimDur={chartAnimDur} notify={notify} />}
+              {activePage === 'prediction' && <DelayPredictionPage darkMode={darkMode} chartAnimDur={chartAnimDur} />}
+              {activePage === 'digital_twin' && <DigitalTwinPage gates={gates} disruptions={disruptions} animationsEnabled={settings.animationsEnabled} />}
+              {activePage === 'passengers' && <PassengerManagementPage passengers={passengers} setPassengers={setPassengers} notify={notify} />}
+              {activePage === 'resources' && <ResourceManagementPage resources={resources} setResources={setResources} notify={notify} />}
+              {activePage === 'chatbot' && <ChatbotPanel flights={flights} gates={gates} weatherRecords={weatherRecords} recoveryPlans={recoveryPlans} fullPage={true} notify={notify} />}
+              {activePage === 'alerts' && <AlertCentrePage alerts={alerts} setAlerts={setAlerts} notify={notify} />}
+              {activePage === 'decision' && <DecisionSupportPage setActivePage={setActivePage} notify={notify} />}
+              {activePage === 'reports' && <ReportsAnalyticsPage flights={flights} darkMode={darkMode} chartAnimDur={chartAnimDur} notify={notify} />}
+              {activePage === 'profile' && <ProfilePage client={client} user={user} onChanged={setUser} onLogout={() => setLogoutModalOpen(true)} />}
+              {activePage === 'settings' && <SettingsPage settings={settings} setSettings={setSettings} darkMode={darkMode} setDarkMode={setDarkMode} notify={notify} />}
+              {activePage === 'strengthwithin' && <StrengthWithinSection flights={flights} gates={gates} disruptions={disruptions} resources={resources} setResources={setResources} weatherRecords={weatherRecords} recoveryPlans={recoveryPlans} setRecoveryPlans={setRecoveryPlans} alerts={alerts} setAlerts={setAlerts} stats={stats} user={user} canApproveOps={canApproveOps} settings={settings} darkMode={darkMode} chartAnimDur={chartAnimDur} notify={notify} logActivity={logActivity} />}
+            </main>
+          </div>
+
+          {logoutModalOpen && (
+            <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="glass-panel rounded-2xl p-6 max-w-sm w-full shadow-2xl animate-enter space-y-4">
+                <div className="flex items-center gap-3"><div className="w-10 h-10 rounded-full bg-rose-500/15 text-rose-500 flex items-center justify-center"><Icon name="logout" /></div><div><h3 className="font-bold text-base">Confirm Logout</h3><p className="text-xs text-slate-500 dark:text-slate-400">End your airport operations control session?</p></div></div>
+                <div className="flex justify-end gap-2 pt-2 text-xs"><button onClick={() => setLogoutModalOpen(false)} className="btn-smooth px-4 py-2 rounded-xl border border-slate-400/40 font-semibold">Cancel</button><button onClick={confirmLogout} className="btn-smooth px-4 py-2 rounded-xl bg-rose-600 text-white font-semibold">End Session</button></div>
+              </div>
+            </div>
+          )}
+
+          <div className="fixed bottom-5 right-5 z-50 no-print">
+            {floatingChatOpen && <div className="mb-3 w-80 sm:w-96 h-[490px] shadow-2xl rounded-2xl overflow-hidden border border-sky-400/30 glass-panel flex flex-col animate-enter"><div className="p-3 bg-gradient-to-r from-navy-900 to-blue-800 text-white flex items-center justify-between"><span className="text-xs font-bold flex items-center gap-1.5"><Icon name="sparkles" className="w-4 h-4 text-sky-300" /> Aero Nexus AI Voice Assistant</span><button onClick={() => setFloatingChatOpen(false)}><Icon name="x" className="w-4 h-4" /></button></div><div className="flex-1 overflow-hidden"><ChatbotPanel flights={flights} gates={gates} weatherRecords={weatherRecords} recoveryPlans={recoveryPlans} fullPage={false} notify={notify} /></div></div>}
+            <button onClick={() => setFloatingChatOpen(!floatingChatOpen)} className="btn-smooth ml-auto flex items-center gap-2 px-4 py-3 rounded-full bg-gradient-to-r from-sky-600 to-blue-700 text-white shadow-xl border border-sky-300/30 text-xs font-bold"><Icon name="chat" className="w-5 h-5" /><span className="hidden sm:inline">Aero Nexus AI</span></button>
+          </div>
+          {toast && <div className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-xl text-xs font-semibold text-white flex items-center gap-2 animate-enter ${toast.type === 'error' ? 'bg-rose-600' : 'bg-emerald-600'}`}><Icon name={toast.type === 'error' ? 'alert' : 'check'} className="w-4 h-4" />{toast.msg}</div>}
+        </div>
+      );
+    }
+
+    function DashboardPage({ stats, flights, disruptions, weatherRecords, recoveryPlans, setActivePage, darkMode, chartAnimDur }) {
+      const currentWx = weatherRecords[7] || weatherRecords[0], tc = darkMode ? '#cbd5e1' : '#334155', gc = darkMode ? 'rgba(148,163,184,0.12)' : 'rgba(100,116,139,0.15)';
+      const donutData = { labels: ['On Time', 'Delayed', 'Cancelled'], datasets: [{ data: [stats.onTime, stats.delayed, stats.cancelled], backgroundColor: ['#22C55E', '#F59E0B', '#EF4444'], borderWidth: 0, cutout: '72%' }] };
+      const trendData = { labels: ['6AM', '9AM', '12PM', '3PM', '6PM', '9PM'], datasets: [{ label: 'Flights', data: [12, 18, 22, 20, 24, 19], borderColor: '#38BDF8', tension: 0.35, pointRadius: 3 }, { label: 'Delays', data: [2, 4, 5, Math.max(3, Math.round(stats.delayed * 0.6)), stats.delayed, Math.max(2, Math.round(stats.delayed * 0.5))], borderColor: '#F59E0B', tension: 0.35, pointRadius: 3 }] };
+      return (
+        <div className="space-y-5">
+          <div className="glass-dark rounded-xl overflow-hidden py-2 px-3 flex items-center gap-3 text-xs text-white"><span className="px-2 py-0.5 rounded bg-sky-500 font-bold text-[10px] shrink-0">LIVE FIDS</span><div className="overflow-hidden flex-1"><div className="fids-scroll gap-6">{flights.slice(0, 12).concat(flights.slice(0, 12)).map((f, i) => <span key={i} className="inline-flex items-center gap-2 whitespace-nowrap"><b className="text-sky-300">{f.flightNumber}</b><span className="text-slate-300">{f.source}→{f.destination}</span><span className={`font-semibold ${f.status === 'Delayed' ? 'text-amber-400' : f.status === 'Cancelled' ? 'text-rose-400' : 'text-emerald-400'}`}>{f.status}</span><span className="text-slate-400">Gate {f.gate}</span></span>)}</div></div></div>
+          <div className="relative rounded-2xl overflow-hidden shadow-xl border border-sky-400/20 min-h-[160px] flex items-center"><img src={SECTION_BACKGROUNDS.home.secondaryUrl} onError={e => { e.target.src = FALLBACK_IMG; }} alt="Airport Apron" className="absolute inset-0 w-full h-full object-cover opacity-55" /><div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-900/80 to-transparent" /><div className="relative z-10 p-6 lg:p-8 text-white max-w-2xl"><div className="text-[11px] uppercase tracking-widest text-sky-300 font-bold">Operations Command Centre • Simulated Telemetry</div><h1 className="text-2xl lg:text-3xl font-extrabold mt-1">Aero Nexus Control Hub</h1><p className="text-xs sm:text-sm text-slate-200 mt-1.5">Real-time disruption detection, 3D Digital Twin airfield monitoring, and Gemini-powered recovery coordination.</p></div></div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5">
+            {[{ label: 'Total Flights', val: stats.total, delta: `${stats.departed} Dep`, color: 'bg-blue-600', icon: 'plane', sub: `${stats.arrived} Arrived` }, { label: 'On-Time Flights', val: stats.onTime, delta: `${Math.round((stats.onTime / stats.total) * 100)}%`, color: 'bg-emerald-600', icon: 'check', sub: 'Punctuality' }, { label: 'Delayed Flights', val: stats.delayed, delta: `Avg ${stats.avgDelay}m`, color: 'bg-amber-600', icon: 'clock', sub: 'Delay Queue' }, { label: 'Cancelled Flights', val: stats.cancelled, delta: `${stats.activeDis} Alerts`, color: 'bg-rose-600', icon: 'x', sub: 'Rebooking Active' }, { label: 'Affected Passengers', val: stats.affectedPax, isLocale: true, delta: 'Assisted', color: 'bg-purple-600', icon: 'users', sub: 'Multilingual' }, { label: 'Available Gates', val: stats.availGates, suffix: ` / ${stats.totalGates}`, delta: `${stats.occGates} Occ`, color: 'bg-cyan-600', icon: 'gate', sub: `Recovery ${stats.recoveryRate}%` }].map((k, idx) => (
+              <div key={idx} className="glass-panel card-hover rounded-2xl p-3.5 shadow-sm"><div className="flex items-start justify-between"><div className={`w-9 h-9 rounded-full ${k.color} text-white flex items-center justify-center shadow`}><Icon name={k.icon} className="w-4 h-4" /></div><span className="text-[10px] font-semibold text-emerald-500">{k.delta}</span></div><div className="mt-2.5 text-[11px] text-slate-500 dark:text-slate-400 font-medium">{k.label}</div><div className="text-xl font-extrabold"><AnimatedNumber value={k.val} formatLocale={k.isLocale} />{k.suffix || ''}</div><div className="text-[10px] text-slate-400 mt-0.5 truncate">{k.sub}</div></div>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="glass-panel card-hover rounded-2xl p-4 shadow-sm flex flex-col justify-between"><div className="text-sm font-bold mb-2">Flight Status Overview</div><div className="flex items-center gap-4"><div className="relative w-32 h-32 shrink-0"><ChartCanvas type="doughnut" data={donutData} animDuration={chartAnimDur} options={{ plugins: { legend: { display: false } } }} height={128} /><div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none"><span className="text-lg font-extrabold"><AnimatedNumber value={stats.total} /></span><span className="text-[10px] text-slate-400">Flights</span></div></div><div className="space-y-2 text-xs flex-1"><div className="flex justify-between"><span className="text-emerald-500 font-semibold">On Time</span><b>{Math.round((stats.onTime / stats.total) * 100)}%</b></div><div className="flex justify-between"><span className="text-amber-500 font-semibold">Delayed</span><b>{Math.round((stats.delayed / stats.total) * 100)}%</b></div><div className="flex justify-between"><span className="text-rose-500 font-semibold">Cancelled</span><b>{Math.round((stats.cancelled / stats.total) * 100)}%</b></div></div></div></div>
+            <div className="glass-panel card-hover rounded-2xl p-4 shadow-sm"><div className="text-sm font-bold mb-2">Hourly Flight Trend</div><ChartCanvas type="line" data={trendData} animDuration={chartAnimDur} height={150} options={{ plugins: { legend: { display: false } }, scales: { x: { ticks: { color: tc, font: { size: 10 } } }, y: { ticks: { color: tc, font: { size: 10 } }, grid: { color: gc } } } }} /></div>
+            <div className="glass-panel card-hover rounded-2xl p-4 shadow-sm"><div className="flex items-center justify-between mb-3"><span className="text-sm font-bold text-rose-500">Active Disruptions</span><button onClick={() => setActivePage('disruptions')} className="text-[11px] font-semibold text-sky-500 hover:underline">View All →</button></div><div className="space-y-2">{disruptions.filter(d => d.status === 'Active').slice(0, 3).map(d => <div key={d.id} className="p-2.5 rounded-xl bg-slate-100/80 dark:bg-navy-900/80 border border-slate-200/60 dark:border-slate-700 flex items-center justify-between gap-2"><div className="min-w-0"><div className="text-xs font-bold truncate">{d.category}</div><div className="text-[10px] text-slate-400">Affects {d.affectedFlightsCount} flights • {d.detectedAt}</div></div><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${d.severity === 'Critical' ? 'bg-rose-500/20 text-rose-400' : 'bg-amber-500/20 text-amber-400'}`}>{d.severity}</span></div>)}</div></div>
+            <div className="glass-panel card-hover rounded-2xl p-4 shadow-sm flex flex-col justify-between"><div className="text-sm font-bold mb-2">Airfield Weather</div><div className="flex items-center justify-between"><div><div className="text-2xl font-extrabold">{currentWx.temp}°C</div><div className="text-xs text-sky-500 font-semibold">{currentWx.condition}</div></div><Icon name="cloud" className="w-10 h-10 text-sky-400" /></div><div className="mt-2 space-y-1 text-xs"><div className="flex justify-between"><span className="text-slate-400">Wind Speed</span><b>{currentWx.windSpeed} km/h</b></div><div className="flex justify-between"><span className="text-slate-400">Visibility</span><b>{currentWx.visibility} km</b></div></div><div className="mt-2 py-1 px-2 rounded-xl bg-amber-500/15 text-amber-500 text-[11px] font-semibold text-center">Delay Probability: {currentWx.thunderProb}%</div></div>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-4 glass-panel card-hover rounded-2xl p-4 shadow-sm flex flex-col justify-between"><div className="flex items-center justify-between mb-2"><span className="text-sm font-bold">3D Digital Twin Airfield</span><button onClick={() => setActivePage('digital_twin')} className="btn-smooth px-2.5 py-1 rounded-lg bg-sky-600 text-white text-[11px] font-semibold">Launch 3D View →</button></div><div className="relative h-32 rounded-xl overflow-hidden border border-sky-400/20"><img src={SECTION_BACKGROUNDS.simulator.url} onError={e => { e.target.src = FALLBACK_IMG; }} alt="Airfield Twin" className="w-full h-full object-cover" /><div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 to-transparent flex items-end p-3 text-white text-xs font-semibold">Interactive WebGL 3D Terminals, Runways & Ground Ops</div></div></div>
+            <div className="lg:col-span-4 glass-panel card-hover rounded-2xl p-4 shadow-sm flex flex-col justify-between"><div className="flex items-center justify-between mb-2"><span className="text-sm font-bold text-purple-500 dark:text-purple-300">AI Recovery Planner</span><span className="px-2 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-semibold">Gemini AI</span></div><p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">{recoveryPlans[0]?.summary}</p><button onClick={() => setActivePage('recovery')} className="btn-smooth self-start mt-2 px-3.5 py-1.5 rounded-xl bg-purple-600 text-white text-xs font-semibold">View Full Plan →</button></div>
+            <div className="lg:col-span-4 glass-panel card-hover rounded-2xl p-4 shadow-sm"><div className="text-sm font-bold mb-3">Quick Operations</div><div className="grid grid-cols-2 gap-2.5"><button onClick={() => setActivePage('recovery')} className="btn-smooth p-3 rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-300 text-xs font-semibold text-left">AI Recovery Plan</button><button onClick={() => setActivePage('simulator')} className="btn-smooth p-3 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 text-xs font-semibold text-left">What-If Simulator</button><button onClick={() => setActivePage('flights')} className="btn-smooth p-3 rounded-xl bg-purple-500/15 text-purple-600 dark:text-purple-300 text-xs font-semibold text-left">Flight Schedules</button><button onClick={() => setActivePage('strengthwithin')} className="btn-smooth p-3 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300 text-xs font-semibold text-left">Strength Within</button></div></div>
+          </div>
+        </div>
+      );
+    }
+
+    function FlightManagementPage({ flights, setFlights, gates, globalSearch, notify, logActivity }) {
+      const [search, setSearch] = useState(globalSearch || ''), [statusFilter, setStatusFilter] = useState('All'), [airlineFilter, setAirlineFilter] = useState('All'), [editing, setEditing] = useState(null), [viewing, setViewing] = useState(null);
+      useEffect(() => { if (globalSearch) setSearch(globalSearch); }, [globalSearch]);
+      const filtered = useMemo(() => flights.filter(f => (statusFilter === 'All' || f.status === statusFilter) && (airlineFilter === 'All' || f.airline === airlineFilter) && (`${f.flightNumber} ${f.airline} ${f.source} ${f.destination} ${f.gate}`.toLowerCase().includes(search.toLowerCase()))), [flights, search, statusFilter, airlineFilter]);
+      const updateStatus = (f, st) => { setFlights(prev => prev.map(x => x.id === f.id ? { ...x, status: st, delayDuration: st === 'Delayed' ? Math.max(30, x.delayDuration) : st === 'On Time' ? 0 : x.delayDuration } : x)); notify(`Updated ${f.flightNumber} to ${st}`); logActivity(`Changed ${f.flightNumber} to ${st}`); };
+      const saveFlight = (e) => { e.preventDefault(); if (editing.isNew) { const { isNew, ...rec } = editing; setFlights(prev => [{ ...rec, id: `FL-${Date.now()}`, routeProgress: 25, phase: 'Taxiing' }, ...prev]); } else { setFlights(prev => prev.map(f => f.id === editing.id ? editing : f)); } setEditing(null); notify('Flight saved.'); };
+      return (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center"><div className="glass-dark px-4 py-2.5 rounded-2xl text-white"><h2 className="text-lg font-bold">Flight Management ({filtered.length})</h2></div><button onClick={() => setEditing({ isNew: true, flightNumber: 'VY 204', airline: 'Aero Nexus Air', source: 'HYD', destination: 'DEL', scheduledDeparture: '14:30', estimatedDeparture: '14:30', gate: gates[0]?.gateNumber || 'A1', terminal: 'Terminal 1', passengerCount: 165, status: 'On Time', delayDuration: 0, disruptionReason: 'Normal Operations' })} className="px-3.5 py-2 rounded-xl bg-sky-500 text-white text-xs font-semibold">+ Add Flight</button></div>
+          <div className="glass-panel rounded-2xl p-3 flex flex-wrap gap-2 text-xs"><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search flight, route, gate..." className="flex-1 p-2 rounded-xl bg-slate-100 dark:bg-navy-900" /><select value={statusFilter} onChange={e => setStatusFilter(e.target.value)} className="p-2 rounded-xl bg-slate-100 dark:bg-navy-900"><option>All</option><option>On Time</option><option>Delayed</option><option>Cancelled</option><option>Boarding</option><option>Departed</option><option>Arrived</option></select><select value={airlineFilter} onChange={e => setAirlineFilter(e.target.value)} className="p-2 rounded-xl bg-slate-100 dark:bg-navy-900"><option>All</option>{AIRLINES.map(a => <option key={a.code}>{a.name}</option>)}</select></div>
+          <div className="glass-panel rounded-2xl overflow-x-auto"><table className="w-full text-left text-xs"><thead className="bg-slate-200/50 dark:bg-navy-900/80 uppercase text-[10px]"><tr><th className="p-3">Flight</th><th className="p-3">Route</th><th className="p-3">Sched / Est</th><th className="p-3">Gate</th><th className="p-3">Status</th><th className="p-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-slate-200/60 dark:divide-slate-800">{filtered.map(f => <tr key={f.id}><td className="p-3"><b className="text-sky-400">{f.flightNumber}</b> <span className="text-[10px] text-slate-400">({f.airline})</span></td><td className="p-3">{f.source}→{f.destination}</td><td className="p-3">{f.scheduledDeparture} / <b>{f.estimatedDeparture}</b></td><td className="p-3">{f.gate}</td><td className="p-3"><select value={f.status} onChange={e => updateStatus(f, e.target.value)} className="px-2 py-1 rounded-full bg-slate-200 dark:bg-navy-900 font-bold text-[11px]"><option>On Time</option><option>Boarding</option><option>Delayed</option><option>Cancelled</option><option>Departed</option><option>Arrived</option></select></td><td className="p-3 text-right space-x-1"><button onClick={() => setViewing(f)} className="p-1"><Icon name="eye" className="w-3.5 h-3.5" /></button><button onClick={() => setEditing(f)} className="p-1"><Icon name="edit" className="w-3.5 h-3.5 text-sky-500" /></button></td></tr>)}</tbody></table></div>
+          {viewing && <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4"><div className="glass-panel rounded-2xl p-5 max-w-sm w-full space-y-2 text-xs"><div className="flex justify-between font-bold"><span>{viewing.flightNumber}</span><button onClick={() => setViewing(null)}><Icon name="x" /></button></div><div>{viewing.source}→{viewing.destination} • Gate {viewing.gate} • {viewing.passengerCount} pax • {viewing.disruptionReason}</div></div></div>}
+          {editing && <div className="fixed inset-0 z-50 bg-black/65 flex items-center justify-center p-4"><form onSubmit={saveFlight} className="glass-panel rounded-2xl p-5 max-w-sm w-full space-y-2 text-xs"><div className="flex justify-between font-bold"><span>Flight Editor</span><button type="button" onClick={() => setEditing(null)}><Icon name="x" /></button></div><input value={editing.flightNumber} onChange={e => setEditing({ ...editing, flightNumber: e.target.value })} className="w-full p-2 rounded bg-slate-100 dark:bg-navy-900" /><input value={editing.gate} onChange={e => setEditing({ ...editing, gate: e.target.value })} className="w-full p-2 rounded bg-slate-100 dark:bg-navy-900" /><button type="submit" className="w-full py-2 rounded bg-sky-500 text-white font-bold">Save</button></form></div>}
+        </div>
+      );
+    }
+
+    function DisruptionDetectionPage({ disruptions, setDisruptions, setAlerts, setActivePage, notify, logActivity }) {
+      const [sevFilter, setSevFilter] = useState('All'), [scanning, setScanning] = useState(false);
+      const runAIScan = () => { setScanning(true); setTimeout(() => { setScanning(false); const nd = { id: `DSP-${Date.now().toString().slice(-3)}`, category: 'Passenger Congestion', severity: 'High', affectedFlightsCount: 4, affectedPax: 310, location: 'T2 Concourse', detectedAt: 'Just now', status: 'Active', description: 'AI scan detected elevated concourse dwell density.' }; setDisruptions(p => [nd, ...p]); setAlerts(p => [{ id: `ALT-${Date.now()}`, category: 'Disruption Alerts', severity: 'High', title: 'AI Detected Congestion', message: nd.description, time: 'Just now', read: false, resolved: false }, ...p]); notify('AI Scan completed.'); logActivity('Ran AI Scan'); }, 450); };
+      return (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center"><div className="glass-dark px-4 py-2.5 rounded-2xl text-white"><h2 className="text-lg font-bold">AI Disruption Detection</h2></div><button onClick={runAIScan} className="px-4 py-2 rounded-xl bg-purple-600 text-white text-xs font-semibold">{scanning ? 'Scanning...' : 'Run Live AI Scan'}</button></div>
+          <div className="flex gap-2">{['All', 'Critical', 'High', 'Moderate', 'Low'].map(s => <button key={s} onClick={() => setSevFilter(s)} className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${sevFilter === s ? 'bg-sky-500 text-white' : 'glass-panel'}`}>{s}</button>)}</div>
+          <div className="grid md:grid-cols-3 gap-4">{disruptions.filter(d => sevFilter === 'All' || d.severity === sevFilter).map(d => <div key={d.id} className="glass-panel rounded-2xl p-4 space-y-2 text-xs border-l-4 border-l-amber-500"><div className="flex justify-between font-bold"><span>{d.id}</span><span className="text-rose-400">{d.severity}</span></div><div className="font-bold text-sm">{d.category}</div><p className="text-slate-400">{d.description}</p><div className="flex justify-between"><span>{d.status}</span><button onClick={() => setActivePage('recovery')} className="px-2.5 py-1 rounded bg-purple-600 text-white font-semibold">AI Plan →</button></div></div>)}</div>
+        </div>
+      );
+    }
+
+    function RecoveryPlannerPage({ recoveryPlans, setRecoveryPlans, gates, canApproveOps, user, settings, notify, logActivity }) {
+      const [selectedId, setSelectedId] = useState(recoveryPlans[0]?.id), [generating, setGenerating] = useState(false);
+      const currentPlan = recoveryPlans.find(p => p.id === selectedId) || recoveryPlans[0];
+      const generateWithAI = async () => {
+        setGenerating(true); const availG = gates.find(g => g.status === 'Available')?.gateNumber || 'B5';
+        let summary = `Reallocate delayed flights to Gate ${availG} with staggered pushbacks.`;
+        if (settings.geminiApiKey?.trim().length > 10) { try { const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${settings.aiModel}:generateContent?key=${settings.geminiApiKey.trim()}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: '2-sentence airport recovery plan for fog.' }] }] }) }); const d = await r.json(); const t = d?.candidates?.[0]?.content?.parts?.[0]?.text; if (t) summary = t; } catch {} }
+        const np = { id: `RP-${110 + recoveryPlans.length}`, title: 'AI Generated Recovery Plan', disruptionType: 'Heavy Fog', priority: 'High', status: 'Pending Approval', createdAt: 'Just now', summary, steps: [`Reserve Gate ${availG}`, 'Deploy ground crew', 'Notify passengers'], alternativeGate: availG, estRecoveryTime: '45 mins', estPaxWait: '22 mins', limitations: 'Requires Manager approval.', approvedBy: null };
+        setRecoveryPlans(p => [np, ...p]); setSelectedId(np.id); setGenerating(false); notify(`Generated ${np.id}`);
+      };
+      const updateStatus = (st) => { if (!canApproveOps) { notify(`Denied for ${user?.role}`, 'error'); return; } setRecoveryPlans(p => p.map(x => x.id === currentPlan.id ? { ...x, status: st, approvedBy: st === 'Approved' ? user.name : null } : x)); notify(`Plan ${st}`); logActivity(`${st} ${currentPlan.id}`); };
+      return (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center"><div className="glass-dark px-4 py-2.5 rounded-2xl text-white"><h2 className="text-lg font-bold">Generative AI Recovery Planner</h2></div><button onClick={generateWithAI} className="px-4 py-2 rounded-xl bg-purple-600 text-white text-xs font-bold">{generating ? 'Analyzing...' : 'Generate Plan'}</button></div>
+          <div className="grid lg:grid-cols-12 gap-4 text-xs">
+            <div className="lg:col-span-4 space-y-2">{recoveryPlans.map(p => <button key={p.id} onClick={() => setSelectedId(p.id)} className={`w-full text-left p-3 rounded-2xl border ${p.id === currentPlan?.id ? 'glass-dark text-white border-sky-400' : 'glass-panel border-transparent'}`}><b>{p.id}</b> ({p.status})<div>{p.title}</div></button>)}</div>
+            {currentPlan && <div className="lg:col-span-8 glass-panel rounded-2xl p-5 space-y-3"><h3 className="text-base font-bold">{currentPlan.title}</h3><p>{currentPlan.summary}</p><div className="space-y-1">{(currentPlan.steps || []).map((s, i) => <div key={i} className="p-2 rounded bg-slate-100/70 dark:bg-navy-900/80">{i + 1}. {s}</div>)}</div><div className="flex gap-2"><button onClick={() => updateStatus('Approved')} className="px-4 py-2 rounded-xl bg-emerald-600 text-white font-semibold">Review & Approve</button><button onClick={() => updateStatus('Rejected')} className="px-4 py-2 rounded-xl bg-rose-600 text-white font-semibold">Reject</button></div></div>}
+          </div>
+        </div>
+      );
+    }
+
+    function WhatIfSimulatorPage({ darkMode, chartAnimDur, notify, logActivity }) {
+      const [sim, setSim] = useState({ affectedFlights: 15, weatherSeverity: 75, unavailableGates: 4 });
+      const totalDelayMins = Math.round(sim.affectedFlights * (22 + sim.weatherSeverity * 0.45 + sim.unavailableGates * 6));
+      const chartData = { labels: ['Before Recovery', 'With AI Mitigation'], datasets: [{ label: 'Avg Delay (m)', data: [Math.round(totalDelayMins / sim.affectedFlights), Math.round(totalDelayMins / sim.affectedFlights * 0.48)], backgroundColor: ['#F59E0B', '#22C55E'] }] };
+      return (
+        <div className="space-y-4">
+          <div className="glass-dark px-4 py-2.5 rounded-2xl text-white inline-block"><h2 className="text-lg font-bold">AI What-If Disruption Simulator</h2></div>
+          <div className="grid md:grid-cols-2 gap-4 text-xs">
+            <div className="glass-panel rounded-2xl p-4 space-y-3"><div>Flights: {sim.affectedFlights}<input type="range" min="1" max="40" value={sim.affectedFlights} onChange={e => setSim({ ...sim, affectedFlights: +e.target.value })} className="w-full" /></div><div>Severity: {sim.weatherSeverity}%<input type="range" min="0" max="100" value={sim.weatherSeverity} onChange={e => setSim({ ...sim, weatherSeverity: +e.target.value })} className="w-full" /></div><div>Closed Gates: {sim.unavailableGates}<input type="range" min="0" max="12" value={sim.unavailableGates} onChange={e => setSim({ ...sim, unavailableGates: +e.target.value })} className="w-full" /></div><button onClick={() => { logActivity('Ran Simulation'); notify(`Simulated ${totalDelayMins} delay mins.`); }} className="w-full py-2 rounded-xl bg-emerald-600 text-white font-bold">Run Simulation</button></div>
+            <div className="glass-panel rounded-2xl p-4"><ChartCanvas type="bar" data={chartData} animDuration={chartAnimDur} height={190} options={{ scales: { x: { ticks: { color: darkMode ? '#cbd5e1' : '#334155' } }, y: { ticks: { color: darkMode ? '#cbd5e1' : '#334155' } } } }} /></div>
+          </div>
+        </div>
+      );
+    }
+
+    function SmartGatePage({ gates, setGates, flights, setFlights, canApproveOps, notify, logActivity }) {
+      const [fl, setFl] = useState(flights[0]?.flightNumber || 'VY 102'), [tg, setTg] = useState('B5');
+      const assign = (res) => { if (!canApproveOps) { notify('Manager required.', 'error'); return; } const g = gates.find(x => x.gateNumber === tg); if (!g || g.status === 'Unavailable') { notify('Unavailable', 'error'); return; } const st = res ? 'Reserved' : 'Occupied'; setGates(p => p.map(x => x.gateNumber === tg ? { ...x, status: st, assignedFlight: fl } : x)); setFlights(p => p.map(x => x.flightNumber === fl ? { ...x, gate: tg } : x)); notify(`${st} Gate ${tg} for ${fl}`); logActivity(`${st} Gate ${tg}`); };
+      return (
+        <div className="space-y-4">
+          <div className="glass-dark px-4 py-2.5 rounded-2xl text-white inline-block"><h2 className="text-lg font-bold">Smart Gate Allocation</h2></div>
+          <div className="glass-panel rounded-2xl p-4 flex flex-wrap gap-2 text-xs"><select value={fl} onChange={e => setFl(e.target.value)} className="p-2 rounded bg-slate-100 dark:bg-navy-900">{flights.slice(0, 15).map(f => <option key={f.id}>{f.flightNumber}</option>)}</select><select value={tg} onChange={e => setTg(e.target.value)} className="p-2 rounded bg-slate-100 dark:bg-navy-900">{gates.map(g => <option key={g.id} value={g.gateNumber}>{g.gateNumber} ({g.status})</option>)}</select><button onClick={() => assign(false)} className="px-3 py-2 rounded bg-sky-500 text-white font-semibold">Assign</button><button onClick={() => assign(true)} className="px-3 py-2 rounded bg-amber-500 text-white font-semibold">Reserve</button></div>
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-xs">{gates.map(g => <button key={g.id} onClick={() => setTg(g.gateNumber)} className={`p-2.5 rounded-xl border text-left ${g.status === 'Available' ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300' : g.status === 'Occupied' ? 'bg-rose-500/20 border-rose-500 text-rose-300' : 'bg-amber-400/20 border-amber-400 text-amber-300'}`}><b>{g.gateNumber}</b><div>{g.status}</div></button>)}</div>
+        </div>
+      );
+    }
+
+    function WeatherMonitoringPage({ weatherRecords, setWeatherRecords, settings, setSettings, darkMode, chartAnimDur, notify }) {
+      const fetchLiveWeather = async () => { try { const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=17.2403&longitude=78.4294&current=temperature_2m,rain,wind_speed_10m'); const d = await r.json(); if (d?.current) { setWeatherRecords(p => p.map((w, i) => i === 7 ? { ...w, temp: Math.round(d.current.temperature_2m), rainfall: d.current.rain, windSpeed: Math.round(d.current.wind_speed_10m), condition: d.current.rain > 1 ? 'Rain' : 'Clear' } : w)); setSettings({ ...settings, liveWeatherMode: true }); notify('Synced Open-Meteo Live Weather.'); } } catch { notify('Using Simulated Weather.', 'error'); } };
+      const cur = weatherRecords[7] || weatherRecords[0], wxChart = { labels: weatherRecords.slice(0, 10).map(w => w.time), datasets: [{ label: 'Rain (mm)', data: weatherRecords.slice(0, 10).map(w => w.rainfall), backgroundColor: '#38BDF8' }] };
+      return (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center"><div className="glass-dark px-4 py-2.5 rounded-2xl text-white"><h2 className="text-lg font-bold">Weather Monitoring</h2><p className="text-[11px] text-sky-200">{cur.condition} • {cur.temp}°C • Vis {cur.visibility}km</p></div><button onClick={fetchLiveWeather} className="px-4 py-2 rounded-xl bg-sky-500 text-white text-xs font-semibold">Sync Open-Meteo</button></div>
+          <div className="glass-panel rounded-2xl p-4"><ChartCanvas type="bar" data={wxChart} animDuration={chartAnimDur} height={200} options={{ scales: { x: { ticks: { color: darkMode ? '#cbd5e1' : '#334155' } }, y: { ticks: { color: darkMode ? '#cbd5e1' : '#334155' } } } }} /></div>
+        </div>
+      );
+    }
+
+    function DelayPredictionPage({ darkMode, chartAnimDur }) {
+      const [vis, setVis] = useState(2), [cong, setCong] = useState(74), prob = Math.min(96, Math.round(28 + (10 - vis) * 3 + cong * 0.3));
+      const data = { labels: ['-2h', '-1h', 'Now', '+1h'], datasets: [{ label: 'Risk %', data: [prob - 18, prob - 6, prob, Math.min(98, prob + 5)], borderColor: '#A855F7', tension: 0.35 }] };
+      return (
+        <div className="space-y-4">
+          <div className="glass-dark px-4 py-2.5 rounded-2xl text-white inline-block"><h2 className="text-lg font-bold">ML Flight Delay Prediction ({prob}% Risk)</h2></div>
+          <div className="grid md:grid-cols-2 gap-4 text-xs"><div className="glass-panel rounded-2xl p-4 space-y-3"><div>Visibility {vis}km<input type="range" min="1" max="10" value={vis} onChange={e => setVis(+e.target.value)} className="w-full" /></div><div>Congestion {cong}%<input type="range" min="10" max="100" value={cong} onChange={e => setCong(+e.target.value)} className="w-full" /></div></div><div className="glass-panel rounded-2xl p-4"><ChartCanvas type="line" data={data} animDuration={chartAnimDur} height={170} options={{ scales: { x: { ticks: { color: darkMode ? '#cbd5e1' : '#334155' } }, y: { ticks: { color: darkMode ? '#cbd5e1' : '#334155' }, max: 100 } } }} /></div></div>
+        </div>
+      );
+    }
+
+    function DigitalTwinPage({ gates, disruptions, animationsEnabled }) {
+      const mountRef = useRef(null), [webglError, setWebglError] = useState(false), camStateRef = useRef({ theta: 0.72, phi: 0.58, radius: 105, targetX: 0, targetZ: 0 });
+      const fogActive = disruptions.some(d => d.category.includes('Fog') && d.status === 'Active');
+      useEffect(() => {
+        const container = mountRef.current; if (!container || typeof THREE === 'undefined') { setWebglError(true); return; }
+        let renderer, animId; try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch { setWebglError(true); return; }
+        const w = container.clientWidth || 800, h = 440; renderer.setSize(w, h); container.innerHTML = ''; container.appendChild(renderer.domElement);
+        const scene = new THREE.Scene(); scene.background = new THREE.Color(fogActive ? 0x263447 : 0x0b1a2e); scene.fog = new THREE.FogExp2(fogActive ? 0x475569 : 0x0b1a2e, fogActive ? 0.0115 : 0.0032);
+        const camera = new THREE.PerspectiveCamera(46, w / h, 0.5, 450); scene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.8)); const sun = new THREE.DirectionalLight(0xfff1d6, 1.3); sun.position.set(55, 85, 40); scene.add(sun);
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(280, 220), new THREE.MeshStandardMaterial({ color: 0x111c2d })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+        const runway = new THREE.Mesh(new THREE.PlaneGeometry(170, 14), new THREE.MeshStandardMaterial({ color: 0x1e293b })); runway.rotation.x = -Math.PI / 2; runway.position.set(0, 0.06, 28); scene.add(runway);
+        [-38, 0, 38].forEach(tx => { const b = new THREE.Mesh(new THREE.BoxGeometry(28, 6.5, 11), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 })); b.position.set(tx, 3.25, -24); scene.add(b); });
+        const radarGroup = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.7, 0.4), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })); radarGroup.position.set(36, 22, -8); scene.add(radarGroup);
+        gates.slice(0, 12).forEach((g, idx) => { const c = g.status === 'Occupied' ? 0xef4444 : g.status === 'Reserved' ? 0xfbbf24 : 0x22c55e; const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.5, 0.7), new THREE.MeshBasicMaterial({ color: c })); m.position.set(-44 + idx * 8, 3.4, -13); scene.add(m); });
+        const jet = new THREE.Mesh(new THREE.BoxGeometry(8, 1.5, 2), new THREE.MeshStandardMaterial({ color: 0xf59e0b })); jet.position.set(-40, 1.4, 12); scene.add(jet);
+        let drag = false, px = 0, py = 0; const dom = renderer.domElement;
+        const dn = e => { drag = true; px = e.clientX; py = e.clientY; }, mv = e => { if (!drag) return; camStateRef.current.theta -= (e.clientX - px) * 0.007; camStateRef.current.phi = Math.max(0.18, Math.min(1.3, camStateRef.current.phi + (e.clientY - py) * 0.006)); px = e.clientX; py = e.clientY; }, up = () => { drag = false; };
+        dom.addEventListener('mousedown', dn); window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+        let t = 0;
+        const loop = () => { animId = requestAnimationFrame(loop); if (animationsEnabled) { t += 0.012; radarGroup.rotation.y += 0.03; jet.position.x = -50 + ((t * 0.4) % 1) * 90; } const { theta, phi, radius, targetX, targetZ } = camStateRef.current; camera.position.set(targetX + radius * Math.sin(phi) * Math.cos(theta), radius * Math.cos(phi), targetZ + radius * Math.sin(phi) * Math.sin(theta)); camera.lookAt(targetX, 2, targetZ); renderer.render(scene, camera); };
+        loop();
+        return () => { cancelAnimationFrame(animId); dom.removeEventListener('mousedown', dn); window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); renderer.dispose(); };
+      }, [fogActive, gates, animationsEnabled]);
+      return <div className="space-y-4"><div className="glass-dark px-4 py-2.5 rounded-2xl text-white inline-block"><h2 className="text-lg font-bold">3D Digital Twin Airport</h2></div><div className="glass-dark rounded-2xl overflow-hidden">{webglError ? <div className="h-[440px] flex items-center justify-center text-white text-xs">WebGL unavailable.</div> : <div ref={mountRef} className="w-full h-[440px]" />}</div></div>;
+    }
+
+    function PassengerManagementPage({ passengers, setPassengers, notify }) {
+      const [search, setSearch] = useState('');
+      return (
+        <div className="space-y-4">
+          <div className="glass-dark px-4 py-2.5 rounded-2xl text-white inline-block"><h2 className="text-lg font-bold">Passenger Check-In & Notifications</h2></div>
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search passenger, VY 102..." className="w-full p-2.5 rounded-xl glass-panel text-xs" />
+          <div className="glass-panel rounded-2xl overflow-x-auto"><table className="w-full text-left text-xs"><thead className="bg-slate-200/50 dark:bg-navy-900/80 text-[10px] uppercase"><tr><th className="p-3">Passenger</th><th className="p-3">Flight</th><th className="p-3">Status</th><th className="p-3">Action</th></tr></thead><tbody>{passengers.filter(p => `${p.name} ${p.flightNumber}`.toLowerCase().includes(search.toLowerCase())).slice(0, 20).map(p => <tr key={p.id}><td className="p-3">{p.name}</td><td className="p-3 text-sky-400 font-bold">{p.flightNumber}</td><td className="p-3">{p.travelStatus}</td><td className="p-3"><button onClick={() => { setPassengers(prev => prev.map(x => x.id === p.id ? { ...x, notificationStatus: 'Delivered' } : x)); notify(`Notified ${p.name}`); }} className="px-2.5 py-1 rounded bg-purple-600 text-white text-[11px]">Notify</button></td></tr>)}</tbody></table></div>
+        </div>
+      );
+    }
+
+    function ResourceManagementPage({ resources, setResources, notify }) {
+      const adjustUnit = (id, d) => { setResources(prev => prev.map(r => r.id !== id ? r : { ...r, assignedUnits: Math.max(0, Math.min(r.totalUnits, r.assignedUnits + d)) })); notify('Updated.'); };
+      return <div className="grid md:grid-cols-3 gap-3.5">{resources.map(r => <div key={r.id} className="glass-panel rounded-2xl p-4 text-xs space-y-2"><div className="font-bold">{r.name}</div><div>{r.assignedUnits}/{r.totalUnits}</div><div className="flex gap-2"><button onClick={() => adjustUnit(r.id, -1)} className="px-2 py-1 rounded bg-slate-200 dark:bg-navy-800">-</button><button onClick={() => adjustUnit(r.id, 1)} className="px-2 py-1 rounded bg-sky-500 text-white">+</button></div></div>)}</div>;
+    }
+
+    const CHAT_LANGUAGES = [
+      { id: 'en', label: 'English', code: 'en-IN', greeting: 'Welcome! Ask or tap Mic / Voice Rec for live airport AI guidance.' },
+      { id: 'te', label: 'తెలుగు (Telugu)', code: 'te-IN', greeting: 'నమస్కారం! విమాన స్థితి లేదా గేట్ల సమాచారం కోసం అడగండి.' },
+      { id: 'hi', label: 'हिन्दी (Hindi)', code: 'hi-IN', greeting: 'नमस्ते! उड़ान स्थिति या गेट जानकारी पूछें।' },
+      { id: 'ta', label: 'தமிழ் (Tamil)', code: 'ta-IN', greeting: 'வணக்கம்! விமான நிலை அல்லது கேட் தகவலைக் கேளுங்கள்.' },
+      { id: 'kn', label: 'ಕನ್ನಡ (Kannada)', code: 'kn-IN', greeting: 'ನಮಸ್ಕಾರ! ವಿಮಾನ ಸ್ಥಿತಿ ಅಥವಾ ಗೇಟ್ ಮಾಹಿತಿ ಕೇಳಿ.' },
+      { id: 'ml', label: 'മലയാളം (Malayalam)', code: 'ml-IN', greeting: 'നമസ്കാരം! ഫ്ലൈറ്റ് വിവരങ്ങൾ ചോദിക്കുക.' },
+      { id: 'mr', label: 'मराठी (Marathi)', code: 'mr-IN', greeting: 'नमस्कार! फ्लाइट स्थिती किंवा गेट माहिती विचारा.' },
+      { id: 'bn', label: 'বাংলা (Bengali)', code: 'bn-IN', greeting: 'নমস্কার! ফ্লাইটের অবস্থা জিজ্ঞাসা করুন।' },
+      { id: 'gu', label: 'ગુજરાતી (Gujarati)', code: 'gu-IN', greeting: 'નમસ્તે! ફ્લાઇટ સ્થિતિ પૂછો.' },
+      { id: 'pa', label: 'ਪੰਜਾਬੀ (Punjabi)', code: 'pa-IN', greeting: 'ਸਤ ਸ੍ਰੀ ਅਕਾਲ! ਫਲਾਈਟ ਸਥਿਤੀ ਪੁੱਛੋ।' },
+      { id: 'ur', label: 'اردو (Urdu)', code: 'ur-IN', greeting: 'السلام علیکم! پرواز کی صورتحال پوچھیں۔' },
+      { id: 'ar', label: 'العربية (Arabic)', code: 'ar-SA', greeting: 'مرحباً! اسأل عن حالة الرحلة.' },
+      { id: 'es', label: 'Español (Spanish)', code: 'es-ES', greeting: '¡Bienvenido! Pregunte sobre vuelos o puertas.' },
+      { id: 'fr', label: 'Français (French)', code: 'fr-FR', greeting: 'Bienvenue ! Demandez le statut des vols.' },
+      { id: 'de', label: 'Deutsch (German)', code: 'de-DE', greeting: 'Willkommen! Fragen Sie nach Flugstatus.' },
+      { id: 'ja', label: '日本語 (Japanese)', code: 'ja-JP', greeting: 'ようこそ！フライト状況をお尋ねください。' },
+      { id: 'zh', label: '中文 (Chinese)', code: 'zh-CN', greeting: '欢迎！请咨询航班状态。' }
+    ];
+
+    function ChatbotPanel({ flights, gates, weatherRecords, recoveryPlans, fullPage, notify }) {
+      const [langId, setLangId] = useState('en'), [autoVoice, setAutoVoice] = useState(true), [listening, setListening] = useState(false), [speakingIdx, setSpeakingIdx] = useState(null);
+      const [messages, setMessages] = useState([{ role: 'bot', text: CHAT_LANGUAGES[0].greeting }]), [input, setInput] = useState(''), [typing, setTyping] = useState(false);
+      const activeLang = CHAT_LANGUAGES.find(l => l.id === langId) || CHAT_LANGUAGES[0];
+      const speakText = (text, idx = null) => {
+        if (typeof window === 'undefined' || !('speechSynthesis' in window)) { notify?.('Text-to-Speech unavailable.', 'error'); return; }
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(text); utt.lang = activeLang.code; utt.rate = 0.98;
+        const voices = window.speechSynthesis.getVoices(), v = voices.find(x => x.lang.toLowerCase().startsWith(activeLang.id)) || voices.find(x => x.lang.toLowerCase().includes(activeLang.code.slice(0, 2)));
+        if (v) utt.voice = v;
+        setSpeakingIdx(idx); utt.onend = () => setSpeakingIdx(null); utt.onerror = () => setSpeakingIdx(null);
+        window.speechSynthesis.speak(utt);
+      };
+      const buildLocalizedReply = (q) => {
+        const match = q.toUpperCase().match(/\b([A-Z0-9]{2})\s?(\d{2,4})\b/), fl = match ? flights.find(f => f.flightNumber.toUpperCase() === `${match[1]} ${match[2]}`) : null;
+        const avail = gates.filter(g => g.status === 'Available').map(g => g.gateNumber).slice(0, 4).join(', ') || 'B5', topPlan = recoveryPlans[0], wx = weatherRecords[7] || weatherRecords[0], delayedCnt = flights.filter(f => f.status === 'Delayed').length;
+        if (fl) return `Flight ${fl.flightNumber} (${fl.source}→${fl.destination}) is ${fl.status}. Gate: ${fl.gate}. Est Dep: ${fl.estimatedDeparture}. Reason: ${fl.disruptionReason}.`;
+        if (q.toLowerCase().includes('gate')) return `Available gates: ${avail}. AI recommends Terminal 2 Gate B5.`;
+        return `AI Voice Recommendation: ${delayedCnt} flights delayed under ${wx.condition}. Plan ${topPlan?.id} recommends reallocating aircraft to Gate ${topPlan?.alternativeGate || 'B5'} and notifying passengers.`;
+      };
+      const send = (t) => { const q = (t ?? input).trim(); if (!q || typing) return; setInput(''); setMessages(p => [...p, { role: 'user', text: q }]); setTyping(true); setTimeout(() => { const replyText = buildLocalizedReply(q); setMessages(p => { const next = [...p, { role: 'bot', text: replyText }]; if (autoVoice) speakText(replyText, next.length - 1); return next; }); setTyping(false); }, 350); };
+      const triggerVoiceRecommendation = () => { const recText = buildLocalizedReply('recommendation'); setMessages(p => { const next = [...p, { role: 'bot', text: recText }]; speakText(recText, next.length - 1); return next; }); };
+      const toggleMic = () => { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) { notify?.('Speech Recognition unsupported.', 'error'); return; } const rec = new SR(); rec.lang = activeLang.code; rec.interimResults = false; setListening(true); rec.onresult = (ev) => { const s = ev.results?.[0]?.[0]?.transcript; if (s) send(s); setListening(false); }; rec.onerror = () => setListening(false); rec.onend = () => setListening(false); rec.start(); };
+      return (
+        <div className={`flex flex-col ${fullPage ? 'glass-panel rounded-2xl h-[calc(100vh-140px)] p-4' : 'h-full p-3'}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/30 dark:border-slate-800">
+            <select value={langId} onChange={e => { const nid = e.target.value; setLangId(nid); const l = CHAT_LANGUAGES.find(x => x.id === nid); if (l) setMessages(p => [...p, { role: 'bot', text: l.greeting }]); }} className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-navy-900 text-[11px] font-semibold max-w-[175px]">{CHAT_LANGUAGES.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}</select>
+            <div className="flex items-center gap-1.5"><button type="button" onClick={() => setAutoVoice(!autoVoice)} className={`btn-smooth px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 ${autoVoice ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-navy-800'}`}><Icon name="volume" className="w-3 h-3" /> {autoVoice ? 'Voice On' : 'Muted'}</button><button type="button" onClick={triggerVoiceRecommendation} className="btn-smooth px-2.5 py-1 rounded-lg bg-purple-600 text-white text-[10px] font-bold">Voice Rec</button></div>
+          </div>
+          <div className="flex flex-wrap gap-1.5 py-2">{['Status of VY 102?', 'Available gates?', 'AI Voice Recommendation'].map((q, i) => <button key={i} onClick={() => q.includes('Voice') ? triggerVoiceRecommendation() : send(q)} className="px-2 py-1 rounded-lg bg-sky-500/15 text-sky-400 text-[10px] font-semibold">{q}</button>)}</div>
+          <div className="flex-1 overflow-y-auto space-y-2 py-2">{messages.map((m, i) => <div key={i} className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}><div className={`max-w-[88%] px-3 py-2 rounded-2xl text-xs ${m.role === 'user' ? 'bg-sky-600 text-white' : 'bg-slate-200/85 dark:bg-navy-900'}`}><div>{m.text}</div>{m.role === 'bot' && <button type="button" onClick={() => speakingIdx === i ? (window.speechSynthesis?.cancel(), setSpeakingIdx(null)) : speakText(m.text, i)} className="mt-1 inline-flex items-center gap-1 text-[10px] text-sky-500 dark:text-sky-300 font-semibold"><Icon name="volume" className="w-3 h-3" /> {speakingIdx === i ? 'Stop' : `Speak`}</button>}</div></div>)}{typing && <div className="flex gap-1 px-3 py-2"><span className="w-1.5 h-1.5 rounded-full bg-sky-500 typing-dot-1" /><span className="w-1.5 h-1.5 rounded-full bg-sky-500 typing-dot-2" /><span className="w-1.5 h-1.5 rounded-full bg-sky-500 typing-dot-3" /></div>}</div>
+          <form onSubmit={e => { e.preventDefault(); send(); }} className="pt-2 flex gap-1.5"><button type="button" onClick={toggleMic} className={`btn-smooth px-2.5 py-2 rounded-xl text-white ${listening ? 'bg-rose-600 animate-pulse' : 'bg-indigo-600'}`}><Icon name="mic" className="w-4 h-4" /></button><input value={input} onChange={e => setInput(e.target.value)} placeholder={`Ask in ${activeLang.label}...`} className="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-navy-900 text-xs" /><button className="btn-smooth px-3.5 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold">Send</button></form>
+        </div>
+      );
+    }
+
+    function AlertCentrePage({ alerts, setAlerts, notify }) {
+      const [sev, setSev] = useState('All');
+      return (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center"><div className="glass-dark px-4 py-2.5 rounded-2xl text-white"><h2 className="text-lg font-bold">Alert Centre ({alerts.filter(a => !a.read).length} Unread)</h2></div><button onClick={() => { setAlerts(p => p.map(a => ({ ...a, read: true }))); notify('All read.'); }} className="px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs font-semibold">Mark All Read</button></div>
+          <div className="flex gap-2">{['All', 'Critical', 'High', 'Moderate'].map(c => <button key={c} onClick={() => setSev(c)} className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${sev === c ? 'bg-sky-500 text-white' : 'glass-panel'}`}>{c}</button>)}</div>
+          <div className="space-y-2.5">{alerts.filter(a => sev === 'All' || a.severity === sev).map(a => <div key={a.id} className="glass-panel rounded-2xl p-4 flex justify-between items-center gap-3 text-xs"><div><div className="text-slate-400">{a.category} • {a.severity}</div><div className="font-bold text-sm">{a.title}</div><div>{a.message}</div></div><button onClick={() => { setAlerts(p => p.map(x => x.id === a.id ? { ...x, resolved: true, read: true } : x)); notify(`Resolved ${a.id}`); }} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold">{a.resolved ? 'Resolved ✓' : 'Resolve'}</button></div>)}</div>
+        </div>
+      );
+    }
+
+    function DecisionSupportPage({ setActivePage, notify }) {
+      return (
+        <div className="space-y-4">
+          <div className="glass-dark px-4 py-2.5 rounded-2xl text-white inline-block"><h2 className="text-lg font-bold">Executive Decision Support</h2></div>
+          <div className="grid md:grid-cols-2 gap-4 text-xs"><div className="glass-panel rounded-2xl p-4 border-l-4 border-l-emerald-500"><b>#1 Covered T2 Gate B5 + Fog Guidance</b><div>Recovery: 35m • Delay Cut: -62%</div></div><div className="glass-panel rounded-2xl p-4 border-l-4 border-l-sky-500"><b>#2 Staggered Pushback Sequencing</b><div>Recovery: 65m • Delay Cut: -48%</div></div></div>
+          <button onClick={() => { notify('Opening Recovery...'); setActivePage('recovery'); }} className="px-4 py-2 rounded-xl bg-purple-600 text-white text-xs font-semibold">Open Recovery Approval →</button>
+        </div>
+      );
+    }
+
+    function ReportsAnalyticsPage({ flights, darkMode, chartAnimDur, notify }) {
+      const tc = darkMode ? '#cbd5e1' : '#334155';
+      const barData = { labels: AIRLINES.map(a => a.name), datasets: [{ label: 'Delayed', data: AIRLINES.map(a => flights.filter(f => f.airline === a.name && f.status === 'Delayed').length), backgroundColor: '#F59E0B' }] };
+      return (
+        <div className="space-y-4">
+          <div className="flex justify-between items-center"><div className="glass-dark px-4 py-2.5 rounded-2xl text-white"><h2 className="text-lg font-bold">Reports & Analytics</h2></div><button onClick={() => { window.print(); notify('Print dialog opened.'); }} className="px-3 py-2 rounded-xl bg-purple-600 text-white text-xs font-semibold no-print">Print / PDF</button></div>
+          <div className="glass-panel rounded-2xl p-4"><ChartCanvas type="bar" data={barData} animDuration={chartAnimDur} height={200} options={{ scales: { x: { ticks: { color: tc } }, y: { ticks: { color: tc } } } }} /></div>
+        </div>
+      );
+    }
+
+    function SettingsPage({ settings, setSettings, darkMode, setDarkMode, notify }) {
+      return (
+        <div className="space-y-4 max-w-3xl">
+          <div className="glass-dark px-4 py-2.5 rounded-2xl text-white inline-block"><h2 className="text-lg font-bold">Settings</h2></div>
+          <div className="glass-panel rounded-2xl p-5 space-y-3 text-xs">
+            <div className="flex justify-between items-center"><span>Theme Mode</span><button onClick={() => setDarkMode(!darkMode)} className="px-3 py-1.5 rounded-xl bg-sky-600 text-white font-semibold">{darkMode ? 'Light Mode' : 'Dark Mode'}</button></div>
+            <div className="flex justify-between items-center"><span>Animations</span><button onClick={() => setSettings(s => ({ ...s, animationsEnabled: !s.animationsEnabled }))} className={`px-3 py-1.5 rounded-xl text-white font-semibold ${settings.animationsEnabled ? 'bg-emerald-600' : 'bg-slate-500'}`}>{settings.animationsEnabled ? 'Enabled' : 'Reduced Motion'}</button></div>
+            <input type="password" value={settings.geminiApiKey} onChange={e => setSettings({ ...settings, geminiApiKey: e.target.value })} placeholder="Optional Gemini API Key" className="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-navy-900" />
+            <button onClick={() => notify('Settings saved.')} className="px-4 py-2 rounded-xl bg-sky-500 text-white font-semibold">Save Settings</button>
+          </div>
+        </div>
+      );
+    }
+
+    // ==================== STRENGTH WITHIN — INTEGRATED AVIATION SAFETY INTELLIGENCE ====================
+    function MiniSafetyTwin3D({ scenario, animationsEnabled }) {
+      const ref = useRef(null), [err, setErr] = useState(false);
+      useEffect(() => {
+        const el = ref.current; if (!el || typeof THREE === 'undefined') { setErr(true); return; }
+        let renderer, raf; try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch { setErr(true); return; }
+        const w = el.clientWidth || 500, h = 240; renderer.setSize(w, h); el.innerHTML = ''; el.appendChild(renderer.domElement);
+        const scene = new THREE.Scene(), isFog = scenario.includes('fog'), isStorm = scenario.includes('weather');
+        scene.background = new THREE.Color(isFog ? 0x334155 : isStorm ? 0x0f172a : 0x0b1a2e);
+        scene.fog = new THREE.FogExp2(isFog ? 0x64748b : 0x0b1a2e, isFog ? 0.018 : 0.004);
+        const cam = new THREE.PerspectiveCamera(45, w / h, 0.5, 300); cam.position.set(0, 42, 68); cam.lookAt(0, 0, 0);
+        scene.add(new THREE.HemisphereLight(0x93c5fd, 0x0f172a, 0.9));
+        const rwy = new THREE.Mesh(new THREE.PlaneGeometry(110, 12), new THREE.MeshStandardMaterial({ color: isStorm ? 0x1e3a5f : 0x1e293b })); rwy.rotation.x = -Math.PI / 2; rwy.position.set(0, 0.05, 16); scene.add(rwy);
+        const term = new THREE.Mesh(new THREE.BoxGeometry(55, 6, 12), new THREE.MeshStandardMaterial({ color: 0x0284c7 })); term.position.set(0, 3, -18); scene.add(term);
+        const ac = new THREE.Mesh(new THREE.BoxGeometry(8, 1.8, 2.4), new THREE.MeshStandardMaterial({ color: scenario.includes('technical') || scenario.includes('electrical') ? 0xef4444 : 0xf59e0b })); ac.position.set(-25, 1.3, 16); scene.add(ac);
+        const tug = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.2, 1.8), new THREE.MeshStandardMaterial({ color: scenario.includes('vehicle') ? 0xef4444 : 0x22c55e })); tug.position.set(10, 0.8, 4); scene.add(tug);
+        let t = 0;
+        const loop = () => { raf = requestAnimationFrame(loop); if (animationsEnabled) { t += 0.015; ac.position.x = -35 + ((t * 0.35) % 1) * 70; tug.position.z = 4 + Math.sin(t * 1.4) * 5; } renderer.render(scene, cam); };
+        loop();
+        return () => { cancelAnimationFrame(raf); renderer.dispose(); };
+      }, [scenario, animationsEnabled]);
+      return err ? <div className="h-[240px] flex items-center justify-center text-xs text-slate-400">3D WebGL Preview (Simulated)</div> : <div ref={ref} className="w-full h-[240px] rounded-xl overflow-hidden border border-sky-400/20" />;
+    }
+
+    function StrengthWithinSection({
+      flights, gates, resources, weatherRecords, recoveryPlans, setRecoveryPlans,
+      stats, user, canApproveOps, settings, darkMode, chartAnimDur, notify, logActivity
+    }) {
+      const [activeModule, setActiveModule] = useState('dashboard');
+      const [modal, setModal] = useState(null);
+      const [searchQ, setSearchQ] = useState('');
+      const [refreshing, setRefreshing] = useState(false);
+
+      const [wxCapFactor, setWxCapFactor] = useState(70);
+      const curWx = weatherRecords[7] || weatherRecords[0];
+
+      const [selectedAcId, setSelectedAcId] = useState('VT-VY102');
+      const [selectedCompKey, setSelectedCompKey] = useState('engine1');
+      const aircraftPassports = useMemo(() => [
+        {
+          id: 'VT-VY102', model: 'Airbus A320neo (LEAP-1A)', cycles: 4820, status: 'Engineering Review Flagged',
+          components: {
+            engine1: { name: 'Engine #1 (CFM LEAP-1A)', health: 81, anomaly: 'EGT Margin Drift (-14°C vs NASA C-MAPSS baseline)', sensorTrust: '94% Valid', lastCheck: '2026-12-19', replacement: 'HPT Blade Borescope (Oct 2026)', outstanding: 'Borescope Inspection Due', action: 'Qualified AME Review Required', series: [96, 94, 91, 88, 84, 81] },
+            engine2: { name: 'Engine #2 (CFM LEAP-1A)', health: 95, anomaly: 'Nominal within envelope', sensorTrust: '98% Valid', lastCheck: '2026-12-20', replacement: 'Fuel Nozzle Cleaning (Nov 2026)', outstanding: 'None', action: 'Routine monitoring', series: [97, 96, 96, 95, 95, 95] },
+            fuel: { name: 'Fuel System & Center Tank', health: 92, anomaly: 'No anomaly', sensorTrust: '97% Valid', lastCheck: '2026-12-18', replacement: 'Crossfeed Valve (Aug 2026)', outstanding: 'None', action: 'Normal service', series: [94, 94, 93, 93, 92, 92] },
+            electrical: { name: 'Electrical Bus & IDG #1', health: 86, anomaly: 'Transient bus ripple (+1.8V)', sensorTrust: '91% Valid', lastCheck: '2026-12-17', replacement: 'GCU Relay (Sep 2026)', outstanding: 'IDG Oil Filter Check', action: 'Inspect IDG #1 harness', series: [95, 93, 91, 89, 88, 86] },
+            hydraulic: { name: 'Hydraulic Systems (G/B/Y)', health: 94, anomaly: 'Nominal 3000 PSI', sensorTrust: '99% Valid', lastCheck: '2026-12-20', replacement: 'PTU Seal Kit (Jul 2026)', outstanding: 'None', action: 'Normal service', series: [96, 95, 95, 94, 94, 94] },
+            pressurization: { name: 'Cabin Pressurization & Packs', health: 89, anomaly: 'Pack 2 valve minor lag', sensorTrust: '95% Valid', lastCheck: '2026-12-16', replacement: 'Outflow Seal (Oct 2026)', outstanding: 'Pack 2 Calibration', action: 'Bench calibration check', series: [95, 94, 92, 91, 90, 89] }
+          }
+        },
+        {
+          id: 'VT-AI302', model: 'Boeing 787-8 Dreamliner', cycles: 3190, status: 'Routine Monitoring',
+          components: {
+            engine1: { name: 'Engine #1 (GEnx-1B)', health: 93, anomaly: 'Nominal', sensorTrust: '98%', lastCheck: '2026-12-20', replacement: 'Fan Lube (Nov 2026)', outstanding: 'None', action: 'Normal', series: [95, 95, 94, 94, 93, 93] },
+            engine2: { name: 'Engine #2 (GEnx-1B)', health: 91, anomaly: 'N1 vibration +0.2 units', sensorTrust: '96%', lastCheck: '2026-12-20', replacement: 'Sensor (Sep 2026)', outstanding: 'Trim Balance Watch', action: 'Monitor 5 cycles', series: [94, 94, 93, 92, 92, 91] },
+            fuel: { name: 'Fuel Metering System', health: 96, anomaly: 'Nominal', sensorTrust: '99%', lastCheck: '2026-12-19', replacement: 'None', outstanding: 'None', action: 'Normal', series: [97, 97, 96, 96, 96, 96] },
+            electrical: { name: '235V AC Bus', health: 88, anomaly: 'Starter-Gen temp +6°C', sensorTrust: '93%', lastCheck: '2026-12-18', replacement: 'Contactor B2', outstanding: 'Thermal Scan Pending', action: 'Check cooling airflow', series: [93, 92, 91, 90, 89, 88] },
+            hydraulic: { name: '5000 PSI Hydraulic Loop', health: 95, anomaly: 'Nominal', sensorTrust: '99%', lastCheck: '2026-12-20', replacement: 'None', outstanding: 'None', action: 'Normal', series: [96, 96, 95, 95, 95, 95] },
+            pressurization: { name: 'Cabin Air Compressors', health: 94, anomaly: 'Nominal', sensorTrust: '97%', lastCheck: '2026-12-19', replacement: 'HEPA Filter', outstanding: 'None', action: 'Normal', series: [95, 95, 95, 94, 94, 94] }
+          }
+        }
+      ], []);
+
+      const [commLogs, setCommLogs] = useState([
+        { id: 'COM-101', time: '17:18', channel: 'ATC Tower ↔ VY 102', transcript: 'Cleared taxi via Bravo to Gate B5 after crossing.', issue: 'Incomplete Gate Readback Detected (B5 vs B3 ambiguity)', verified: false },
+        { id: 'COM-102', time: '17:10', channel: 'Ramp Control ↔ Tow Crew #2', transcript: 'Pushback tug staged at Stand A2 wet apron.', issue: 'Acknowledged & Confirmed', verified: true },
+        { id: 'COM-103', time: '16:58', channel: 'Airline Dispatch ↔ Gate B5 Desk', transcript: 'Boarding hold +30m; multilingual pax voucher alert.', issue: 'Pending Counter Acknowledgment', verified: false }
+      ]);
+      const [handoverChecklist, setHandoverChecklist] = useState([
+        { id: 'HO-1', item: 'Verify Runway 09R/27L wet braking NOTAM briefed', done: true },
+        { id: 'HO-2', item: 'Confirm Gate B5 standby tow & Follow-Me assignment', done: false },
+        { id: 'HO-3', item: 'Review T2 Security queue & FRMS shift overlap', done: false }
+      ]);
+      const [nearMissReports, setNearMissReports] = useState([{ id: 'NM-41', date: 'Today 15:40', summary: 'Service tug paused short after marshaller hand-signal clarification (Anonymized).' }]);
+      const [newNearMiss, setNewNearMiss] = useState('');
+
+      const [surfaceZoom, setSurfaceZoom] = useState(1);
+      const groundConflicts = [
+        { id: 'GND-01', area: 'Taxiway B / Gate B5 Apron', type: 'Pushback vs Service Vehicle Proximity (Simulated)', note: 'ASDE-X/ASSC rule: hold Baggage Tug #4 until VY 102 pushback clears.' },
+        { id: 'GND-02', area: 'Runway 09R/27L', type: 'Wet Surface Braking Action Medium-to-Poor', note: 'Standing water > 3mm reported; extend landing spacing.' }
+      ];
+
+      const [riskStage, setRiskStage] = useState('Analysis');
+      const riskChainNodes = [
+        { id: 'RC-1', cat: 'Weather & Visibility', level: 'High', confidence: '84% (RVR sensor variance)', factors: [`${curWx.condition} • Vis ${curWx.visibility}km`], linked: ['Ground & Runway', 'Passenger Congestion'] },
+        { id: 'RC-2', cat: 'Mechanical & Technical', level: 'Moderate', confidence: '91% (NASA C-MAPSS demo)', factors: ['VT-VY102 Engine #1 EGT drift'], linked: ['Weather & Visibility', 'Sensor Reliability'] },
+        { id: 'RC-3', cat: 'Human & Communication', level: 'Moderate', confidence: '78% (Pending verify)', factors: ['Incomplete gate readback B5/B3'], linked: ['Ground & Runway'] },
+        { id: 'RC-4', cat: 'Ground & Runway', level: 'High', confidence: '88% (Simulated ADS-B)', factors: ['Gate B5 pushback/tug proximity'], linked: ['Resource Shortages', 'Passenger Congestion'] },
+        { id: 'RC-5', cat: 'Resource Shortages', level: 'Moderate', confidence: '93%', factors: ['T2 Ground Staff > 80% load'], linked: ['Passenger Congestion'] },
+        { id: 'RC-6', cat: 'Passenger Congestion', level: 'High', confidence: '89%', factors: ['T2 Security at 88% occupancy'], linked: ['Human & Communication'] },
+        { id: 'RC-7', cat: 'System & Sensor Reliability', level: 'High', confidence: '76% (1 stale sensor)', factors: ['BHS Carousel 4 3m lag & RVR-02'], linked: ['Weather & Visibility', 'Mechanical & Technical'] }
+      ];
+
+      const safetyMemories = [
+        { id: 'MEM-2023-08', year: '2023', title: 'Monsoon Runway Braking & Gate Cascade', status: 'Confirmed Investigation Finding', source: 'Safety Bulletin (Simulated Ref)', matchScore: '91% Match', findings: 'Wet apron pushback queues compounded arrival spacing delays when covered gates were not pre-reserved.', recommendations: 'Pre-reserve covered T2 gates & enforce 150s spacing.' },
+        { id: 'MEM-2024-11', year: '2024', title: 'Gate Readback Misunderstanding', status: 'Anonymized Near-Miss Report', source: 'ASRS-Style Repository', matchScore: '86% Match', findings: 'Cockpit workload led to missed gate digit verification during fog taxi.', recommendations: 'Two-way digital + voice gate confirmation.' },
+        { id: 'MEM-2026-02', year: '2026', title: 'BHS Scanner Condensation Lag', status: 'Preliminary Report (Ongoing — Unresolved)', source: 'Internal Engineering Draft', matchScore: '74% Match', findings: 'Preliminary data only — root cause unresolved; do not treat as confirmed.', recommendations: 'Manual barcode fallback during high humidity.' }
+      ];
+
+      const [inspections, setInspections] = useState([
+        { id: 'INS-01', area: 'Engine #1 Cowling Latches (VT-VY102)', cvDemo: 'CV Research Demo: 3/3 latches flush (96% conf)', missingData: 'None', done: true },
+        { id: 'INS-02', area: 'Nose Landing Gear Oleo & Torque Link', cvDemo: 'CV Research Demo: Strut nominal (Needs AME Check)', missingData: 'Torque seal photo 4h old', done: false },
+        { id: 'INS-03', area: 'Pitot-Static Probes & AoA Vanes', cvDemo: 'CV Research Demo: Covers removed; moisture check req', missingData: 'Secondary technician sign-off missing', done: false },
+        { id: 'INS-04', area: 'Forward Cargo Door Seal & Sill Locks', cvDemo: 'CV Research Demo: 6/6 indicators green', missingData: 'None', done: false }
+      ]);
+
+      const shifts = [
+        { id: 'SH-1', role: 'Ramp & Pushback Crew (T2)', required: 12, assigned: 10, conflict: '2 crew approaching FRMS 10h cap', coverage: 'Gap (2 Short)', alt: 'Reassign 2 reserve staff from T1 West Apron' },
+        { id: 'SH-2', role: 'Licensed Aircraft Engineers (AME)', required: 6, assigned: 6, conflict: 'None', coverage: 'Full Coverage', alt: 'No change needed' },
+        { id: 'SH-3', role: 'ATC Tower Liaison & Apron Control', required: 4, assigned: 4, conflict: 'Handover HO-2 pending', coverage: 'Full Coverage', alt: 'Complete digital handover sign-off' },
+        { id: 'SH-4', role: 'Passenger Care & Rebooking Desk', required: 10, assigned: 8, conflict: '19:00 overlap gap', coverage: 'Gap (2 Short)', alt: 'Stagger breaks & activate 2 standby agents' }
+      ];
+
+      const [sensors, setSensors] = useState([
+        { id: 'SEN-RVR1', name: 'Runway 09R RVR Transmissometer #1', origin: 'Met Mast East (Simulated)', updated: '10s ago', reading: '350 m', trust: 96, issue: 'None' },
+        { id: 'SEN-RVR2', name: 'Runway 09R RVR Transmissometer #2', origin: 'Met Mast Mid (Simulated)', updated: '14m ago', reading: '1,200 m (Variance!)', trust: 48, issue: '850m discrepancy vs RVR #1 — Auto-recommendations locked' },
+        { id: 'SEN-EGT1', name: 'VT-VY102 Engine #1 EGT Sensor', origin: 'ACARS (Synthetic)', updated: '2m ago', reading: '642 °C', trust: 88, issue: 'Drift trend flagged for AME' },
+        { id: 'SEN-BHS4', name: 'T2 Carousel 4 RFID Optical Gate', origin: 'BHS Node', updated: '3m ago', reading: '12% Missing Packets', trust: 62, issue: 'Manual scan fallback advised' },
+        { id: 'SEN-SURF', name: 'ASDE-X Surface Radar', origin: 'Tower Sensor (Simulated)', updated: '2s ago', reading: '14 Tracks', trust: 98, issue: 'None' }
+      ]);
+
+      const [overrideHistory, setOverrideHistory] = useState([{ id: 'OV-1', time: '14:42', actor: 'Akash Borra (Airport Manager)', plan: 'RP-102', decision: 'Approved with 150s spacing' }]);
+
+      const [simScenario, setSimScenario] = useState('dense_fog'), [simSeverity, setSimSeverity] = useState(70), [simStaffShortage, setSimStaffShortage] = useState(20);
+      const SAFETY_SCENARIOS = [
+        { id: 'severe_weather', label: 'Severe Weather (Storm)' }, { id: 'dense_fog', label: 'Dense Fog (Low RVR)' },
+        { id: 'technical_anomaly', label: 'Aircraft Technical Anomaly' }, { id: 'sensor_inconsistency', label: 'Sensor Inconsistency' },
+        { id: 'electrical_warning', label: 'Electrical System Warning' }, { id: 'staff_shortage', label: 'Staff Shortage' },
+        { id: 'comm_misunderstanding', label: 'Communication Misunderstanding' }, { id: 'ground_vehicle_conflict', label: 'Ground Vehicle Conflict' },
+        { id: 'taxiway_congestion', label: 'Taxiway Congestion' }, { id: 'gate_unavailability', label: 'Gate Unavailability' },
+        { id: 'runway_reduction', label: 'Runway Availability Reduction' }, { id: 'multi_risk', label: 'Multiple Simultaneous Risks' }
+      ];
+
+      const [emergencyUnits, setEmergencyUnits] = useState([
+        { id: 'EMG-ARFF1', name: 'ARFF Crash Tender #1 (Rosenbauer Panther)', dept: 'Fire & Rescue', status: 'Standby Ready', ack: true, personnel: '4 Firefighters' },
+        { id: 'EMG-MED1', name: 'Airside Medical Ambulance #2', dept: 'Medical Services', status: 'Standby Ready', ack: true, personnel: '2 Paramedics' },
+        { id: 'EMG-OPS1', name: 'EOC Incident Command Desk', dept: 'Airport Ops', status: 'Monitoring Active', ack: true, personnel: 'Duty Manager' },
+        { id: 'EMG-SEC1', name: 'Airside Perimeter & Escort Unit', dept: 'Airport Security', status: 'Awaiting Ack', ack: false, personnel: '3 Officers' }
+      ]);
+      const [emergencyProcedures, setEmergencyProcedures] = useState([
+        { id: 'EP-1', step: 'Notify Authorized Response Departments (Advisory Only)', done: true },
+        { id: 'EP-2', step: 'Verify Clear Emergency Access Lane on Taxiway Alpha', done: true },
+        { id: 'EP-3', step: 'Confirm Terminal Business Continuity Standby', done: false }
+      ]);
+      const [emergencyLog, setEmergencyLog] = useState([{ id: 'EL-1', time: '17:05', msg: 'Low-visibility standby posture confirmed by ARFF Station 1 (Simulated).' }]);
+
+      const [congestionZones, setCongestionZones] = useState([
+        { id: 'CZ-1', name: 'T1 Check-In Hall', paxCount: 420, waitMins: 14, occupancy: 66, solution: 'Open 2 standby counters.' },
+        { id: 'CZ-2', name: 'T2 Security & Immigration', paxCount: 640, waitMins: 29, occupancy: 88, solution: 'Deploy 3 screening staff & Fast-Track Lane 4.' },
+        { id: 'CZ-3', name: 'T2 Gates B1–B7 Lounge', paxCount: 510, waitMins: 19, occupancy: 79, solution: 'Disperse pax toward Gate B5 lounge.' },
+        { id: 'CZ-4', name: 'T3 Baggage Claim Belt 4', paxCount: 310, waitMins: 22, occupancy: 76, solution: 'Dispatch Passenger Care to Carousel 4.' }
+      ]);
+
+      const financialData = useMemo(() => {
+        const dMins = flights.reduce((s, f) => s + f.delayDuration, 0), cCnt = flights.filter(f => f.status === 'Cancelled').length;
+        const fuel = dMins * 85, pax = stats.affectedPax * 28, cancel = cCnt * 4800, ground = resources.reduce((s, r) => s + r.assignedUnits * 140, 0), total = fuel + pax + cancel + ground;
+        return { total, savings: Math.round(total * 0.34), categories: [{ name: 'Delay Fuel & Crew', amount: fuel, formula: `${dMins}m × $85/min`, savings: Math.round(fuel * 0.38) }, { name: 'Pax Care & Vouchers', amount: pax, formula: `${stats.affectedPax} pax × $28`, savings: Math.round(pax * 0.28) }, { name: 'Cancellations', amount: cancel, formula: `${cCnt} × $4,800`, savings: Math.round(cancel * 0.30) }, { name: 'Ground Overtime', amount: ground, formula: 'Active units × $140', savings: Math.round(ground * 0.25) }] };
+      }, [flights, stats, resources]);
+
+      const MODULES_12 = [
+        { id: 'weather_shield', num: '01', name: 'AI Weather Shield', img: SW_IMAGES.weather_shield, desc: 'METAR/TAF/Radar deterioration ML, sensor variance check & capacity impact.', status: `${curWx.condition} • Vis ${curWx.visibility}km`, risk: curWx.thunderProb > 50 ? 'High Risk' : 'Moderate', color: 'border-l-sky-500' },
+        { id: 'health_passport', num: '02', name: 'Aircraft Digital Health Passport', img: SW_IMAGES.health_passport, desc: 'Per-aircraft engine, fuel, electrical, hydraulic & pressurization anomaly tracking.', status: 'VT-VY102 Flagged', risk: 'AME Review Req', color: 'border-l-amber-500' },
+        { id: 'human_comm', num: '03', name: 'Human Error & Comm Guardian', img: SW_IMAGES.human_comm, desc: 'Transcript readback verification, shift handovers & confidential near-miss logs.', status: `${commLogs.filter(c => !c.verified).length} Pending Verify`, risk: 'Human Check', color: 'border-l-purple-500' },
+        { id: 'runway_safety', num: '04', name: 'Intelligent Runway & Ground Safety', img: SW_IMAGES.runway_safety, desc: 'ASDE-X/ASSC-inspired surface digital twin, pushback & vehicle conflict monitor.', status: `${groundConflicts.length} Advisories`, risk: 'Advisory Only', color: 'border-l-rose-500' },
+        { id: 'risk_chain', num: '05', name: 'AI Risk Chain Prediction', img: SW_IMAGES.risk_chain, desc: 'Multi-hazard dependency network linking 7 airport operational risk domains.', status: '7 Domains Linked', risk: 'Not Crash Prob', color: 'border-l-orange-500' },
+        { id: 'safety_memory', num: '06', name: 'Aircraft Digital Safety Memory', img: SW_IMAGES.safety_memory, desc: 'Verified investigations vs preliminary reports & historical pattern matching.', status: `${safetyMemories.length} Cases Indexed`, risk: '91% Pattern Match', color: 'border-l-indigo-500' },
+        { id: 'virtual_inspector', num: '07', name: 'Virtual Safety Inspector', img: SW_IMAGES.virtual_inspector, desc: 'Digital checklists, CV research inspection demo & audit clearance controls.', status: `${inspections.filter(i => !i.done).length} Checks Open`, risk: 'AME Sign-Off', color: 'border-l-cyan-500' },
+        { id: 'shift_guardian', num: '08', name: 'Smart Shift Guardian', img: SW_IMAGES.shift_guardian, desc: 'Staffing coverage, FRMS fatigue-window alerts & privacy-protected rosters.', status: '2 Shifts Short', risk: 'Coverage Watch', color: 'border-l-teal-500' },
+        { id: 'sensor_trust', num: '09', name: 'AI Sensor Trust Engine', img: SW_IMAGES.sensor_trust, desc: 'Detects stale, missing, or conflicting sensor telemetry & enforces manual fallback.', status: `${sensors.filter(s => s.trust < 70).length} Degraded/Stale`, risk: 'Fallback Active', color: 'border-l-red-500' },
+        { id: 'second_opinion', num: '10', name: 'AI Second Opinion', img: SW_IMAGES.second_opinion, desc: 'Independent validation of AI recovery plans, constraints & override history.', status: `${recoveryPlans.filter(p => p.status === 'Pending Approval').length} Awaiting Review`, risk: 'Human Auth Req', color: 'border-l-violet-500' },
+        { id: 'safety_simulator', num: '11', name: 'What-If Safety Simulator', img: SW_IMAGES.safety_simulator, desc: '12 hypothetical safety scenarios on an interactive 3D digital twin (Simulated).', status: 'Sandbox Ready', risk: '12 Scenarios', color: 'border-l-emerald-500' },
+        { id: 'emergency_coord', num: '12', name: 'Smart Emergency Coordination', img: SW_IMAGES.emergency_coord, desc: 'Approved continuity procedures, ARFF/medical acks & response ledger.', status: 'Standby Ready', risk: 'Command Safe', color: 'border-l-rose-600' }
+      ];
+
+      const openDetailModal = (payload) => setModal({ img: SW_IMAGES.risk_chain, ...payload });
+      const approveOrRejectPlan = (plan, nextStatus) => {
+        if (!canApproveOps) { notify(`Access denied for ${user?.role}. Airport Manager required.`, 'error'); return; }
+        setRecoveryPlans(p => p.map(x => x.id === plan.id ? { ...x, status: nextStatus, approvedBy: nextStatus === 'Approved' ? `${user.name} (${user.role})` : null } : x));
+        setOverrideHistory(p => [{ id: `OV-${Date.now()}`, time: 'Just now', actor: `${user.name} (${user.role})`, plan: plan.id, decision: nextStatus }, ...p]);
+        logActivity(`Strength Within: ${nextStatus} ${plan.id}`);
+        notify(`Plan ${plan.id} ${nextStatus}.`);
+        setModal(null);
+      };
+
+      const ModalGraphDetails = ({ item }) => {
+        const tc = darkMode ? '#cbd5e1' : '#334155';
+        const cfg = useMemo(() => {
+          if (item.type === 'weather' || item.moduleId === 'weather_shield') return { label: 'Weather Deterioration & Rain/Storm Forecast', type: 'line', data: { labels: weatherRecords.slice(0, 8).map(w => w.time), datasets: [{ label: 'Rain (mm/h)', data: weatherRecords.slice(0, 8).map(w => w.rainfall), borderColor: '#38BDF8', tension: 0.35 }, { label: 'Storm Risk %', data: weatherRecords.slice(0, 8).map(w => w.thunderProb), borderColor: '#F59E0B', tension: 0.35 }] } };
+          if (item.type === 'component' || item.moduleId === 'health_passport') {
+            const ser = item.data?.series || [96, 94, 91, 88, 84, 81];
+            return { label: 'Synthetic Sensor Degradation Trend (NASA C-MAPSS Ref)', type: 'line', data: { labels: ['-50cyc', '-40cyc', '-30cyc', '-20cyc', '-10cyc', 'Now'], datasets: [{ label: 'Health Index %', data: ser, borderColor: '#F59E0B', fill: true, backgroundColor: 'rgba(245,158,11,0.18)', tension: 0.35 }] } };
+          }
+          if (item.type === 'comm' || item.moduleId === 'human_comm') return { label: 'Communication Verification & Handover Status', type: 'doughnut', data: { labels: ['Verified', 'Pending Review', 'Handover Open'], datasets: [{ data: [commLogs.filter(c => c.verified).length, commLogs.filter(c => !c.verified).length, handoverChecklist.filter(h => !h.done).length], backgroundColor: ['#22C55E', '#F59E0B', '#A855F7'] }] } };
+          if (item.type === 'surface' || item.moduleId === 'runway_safety') return { label: 'Airport Surface & Gate Occupancy', type: 'doughnut', data: { labels: ['Occupied Gates', 'Reserved', 'Available'], datasets: [{ data: [gates.filter(g => g.status === 'Occupied').length, gates.filter(g => g.status === 'Reserved').length, gates.filter(g => g.status === 'Available').length], backgroundColor: ['#EF4444', '#FBBF24', '#22C55E'] }] } };
+          if (item.type === 'risk_node' || item.moduleId === 'risk_chain') return { label: 'Cross-Domain Hazard Attention Index (Advisory)', type: 'bar', data: { labels: ['Weather', 'Tech', 'Human', 'Surface', 'Sensor'], datasets: [{ label: 'Index', data: [84, 68, 62, 82, 76], backgroundColor: ['#38BDF8', '#F59E0B', '#A855F7', '#EF4444', '#EC4899'] }] } };
+          if (item.type === 'memory' || item.moduleId === 'safety_memory') return { label: 'Historical Pattern Similarity (%)', type: 'bar', data: { labels: safetyMemories.map(m => m.year), datasets: [{ label: 'Match %', data: [91, 86, 74], backgroundColor: ['#6366F1', '#38BDF8', '#F59E0B'] }] } };
+          if (item.type === 'inspector' || item.moduleId === 'virtual_inspector') return { label: 'Digital Inspection Completion', type: 'doughnut', data: { labels: ['Verified', 'Pending / Flagged'], datasets: [{ data: [inspections.filter(i => i.done).length, inspections.filter(i => !i.done).length], backgroundColor: ['#22C55E', '#F59E0B'] }] } };
+          if (item.type === 'shift' || item.moduleId === 'shift_guardian') return { label: 'Required vs Assigned Shift Coverage', type: 'bar', data: { labels: shifts.map(s => s.role.split(' ')[0]), datasets: [{ label: 'Required', data: shifts.map(s => s.required), backgroundColor: '#64748B' }, { label: 'Assigned', data: shifts.map(s => s.assigned), backgroundColor: '#0EA5E9' }] } };
+          if (item.type === 'sensor' || item.moduleId === 'sensor_trust') return { label: 'Sensor Trust Score (%)', type: 'bar', data: { labels: sensors.map(s => s.id.replace('SEN-', '')), datasets: [{ label: 'Trust %', data: sensors.map(s => s.trust), backgroundColor: sensors.map(s => s.trust < 70 ? '#EF4444' : '#22C55E') }] } };
+          if (item.type === 'plan' || item.moduleId === 'second_opinion') return { label: 'Before vs After Recovery Impact (mins)', type: 'bar', data: { labels: ['Avg Delay', 'Pax Wait', 'Recovery'], datasets: [{ label: 'Unmitigated', data: [stats.avgDelay || 45, 52, 125], backgroundColor: '#EF4444' }, { label: 'With Plan', data: [Math.round((stats.avgDelay || 45) * 0.42), 24, 55], backgroundColor: '#22C55E' }] } };
+          if (item.moduleId === 'safety_simulator') return { label: 'Simulated Before vs After Mitigation', type: 'bar', data: { labels: ['Delay Impact', 'Queue Density'], datasets: [{ label: 'Before', data: [simSeverity, 82], backgroundColor: '#F59E0B' }, { label: 'After Mitigation', data: [Math.round(simSeverity * 0.45), 44], backgroundColor: '#22C55E' }] } };
+          if (item.type === 'emergency' || item.moduleId === 'emergency_coord') return { label: 'Response Department Acks', type: 'doughnut', data: { labels: ['Ready / Acked', 'Awaiting Ack'], datasets: [{ data: [emergencyUnits.filter(u => u.ack).length, emergencyUnits.filter(u => !u.ack).length], backgroundColor: ['#22C55E', '#F59E0B'] }] } };
+          if (item.type === 'zone') return { label: 'Zone Occupancy & Wait', type: 'bar', data: { labels: ['Occupancy %', 'Wait (m)'], datasets: [{ label: 'Metric', data: [item.data.occupancy, item.data.waitMins], backgroundColor: ['#EF4444', '#F59E0B'] }] } };
+          if (item.type === 'finance') return { label: 'Cost vs Savings ($)', type: 'bar', data: { labels: ['Est. Cost', 'Est. Savings'], datasets: [{ label: 'USD', data: [item.data.amount, item.data.savings], backgroundColor: ['#F59E0B', '#22C55E'] }] } };
+          return { label: 'Live Airport Safety & Flight Telemetry', type: 'doughnut', data: { labels: ['On Time', 'Delayed', 'Cancelled'], datasets: [{ data: [stats.onTime, stats.delayed, stats.cancelled], backgroundColor: ['#22C55E', '#F59E0B', '#EF4444'] }] } };
+        }, [item, weatherRecords, commLogs, handoverChecklist, gates, inspections, sensors, stats, simSeverity, emergencyUnits]);
+
+        return (
+          <div className="p-3.5 rounded-2xl bg-slate-100/75 dark:bg-navy-900/85 border border-sky-400/20 space-y-2">
+            <div className="text-[11px] font-bold text-sky-400 uppercase">{cfg.label}</div>
+            <ChartCanvas type={cfg.type} data={cfg.data} animDuration={Math.min(320, chartAnimDur)} height={180} options={cfg.type === 'doughnut' ? {} : { scales: { x: { ticks: { color: tc, font: { size: 9 } } }, y: { ticks: { color: tc, font: { size: 9 } } } } }} />
+          </div>
+        );
+      };
+
+      const acPassport = aircraftPassports.find(a => a.id === selectedAcId) || aircraftPassports[0];
+      const acComp = acPassport.components[selectedCompKey] || acPassport.components.engine1;
+
+      return (
+        <div className="space-y-5 relative">
+          <div className="flex flex-wrap justify-between items-center gap-3">
+            <div className="glass-dark px-4 py-3 rounded-2xl text-white">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-bold">Strength Within — Aviation Safety Intelligence & Risk Suite</h2>
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 text-[10px] font-bold">SIMULATED RESEARCH DEMO • HUMAN CLEARANCE REQUIRED</span>
+              </div>
+              <p className="text-[11px] text-sky-200 mt-0.5">Click any card, aircraft, sensor, component, or marker to view centered photographic details & live analytics.</p>
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <input value={searchQ} onChange={e => setSearchQ(e.target.value)} placeholder="Filter modules or flights..." className="px-3 py-2 rounded-xl glass-panel w-44" />
+              <button onClick={() => { setRefreshing(true); setTimeout(() => { setRefreshing(false); notify('Strength Within telemetry synchronized.'); }, 280); }} className="btn-smooth px-3 py-2 rounded-xl bg-sky-600 text-white font-semibold">{refreshing ? 'Syncing...' : 'Sync Safety Feed'}</button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              ['dashboard', 'Safety Dashboard (All 12)'], ['weather_shield', '1. Weather Shield'], ['health_passport', '2. Health Passport'],
+              ['human_comm', '3. Human & Comm'], ['runway_safety', '4. Runway & Ground'], ['risk_chain', '5. Risk Chain'],
+              ['safety_memory', '6. Safety Memory'], ['virtual_inspector', '7. Virtual Inspector'], ['shift_guardian', '8. Shift Guardian'],
+              ['sensor_trust', '9. Sensor Trust'], ['second_opinion', '10. Second Opinion'], ['safety_simulator', '11. What-If Sim'],
+              ['emergency_coord', '12. Emergency Coord'], ['ops_financials', 'Ops Map & Financials']
+            ].map(([id, lbl]) => (
+              <button key={id} onClick={() => setActiveModule(id)} className={`btn-smooth px-3 py-1.5 rounded-xl text-[11px] font-semibold ${activeModule === id ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow' : 'glass-panel hover:border-sky-400/50'}`}>{lbl}</button>
+            ))}
+          </div>
+
+          {refreshing ? (
+            <div className="grid md:grid-cols-3 gap-4">{[1, 2, 3].map(n => <div key={n} className="glass-panel rounded-2xl p-6 space-y-3"><div className="h-4 w-1/2 rounded bg-slate-400/30 skeleton-bar" /><div className="h-20 rounded bg-slate-400/20 skeleton-bar" /></div>)}</div>
+          ) : (
+            <div className="space-y-5 animate-enter">
+              {activeModule === 'dashboard' && (
+                <div className="space-y-5">
+                  <div className="glass-dark rounded-2xl p-5 text-white space-y-3 border border-sky-400/25">
+                    <div className="flex flex-wrap justify-between items-center gap-2">
+                      <div>
+                        <div className="text-sm font-bold flex items-center gap-2"><Icon name="shield" className="w-4 h-4 text-sky-400" /> Centralized Combined Risk Analysis Network (All 12 Modules Connected)</div>
+                        <div className="text-[11px] text-slate-300">Advisory Operational Synergy Index (Simulated — Does NOT represent certified accident probability)</div>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] font-bold">1 Stale Sensor Lock • {recoveryPlans.filter(p => p.status === 'Pending Approval').length} Human Reviews Pending</span>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <svg viewBox="0 0 880 230" className="w-full min-w-[700px] h-56">
+                        {MODULES_12.map((m, idx) => {
+                          const angle = (idx / 12) * Math.PI * 2 - Math.PI / 2;
+                          const cx = 440 + Math.cos(angle) * 320, cy = 115 + Math.sin(angle) * 86;
+                          return (
+                            <g key={m.id}>
+                              <line x1="440" y1="115" x2={cx} y2={cy} stroke={idx % 3 === 0 ? '#f59e0b' : '#38bdf8'} strokeWidth="1.6" strokeDasharray="5 5" className="animate-dash" opacity="0.7" />
+                              <g onClick={() => openDetailModal({ type: 'module_summary', moduleId: m.id, title: `${m.num}. ${m.name}`, img: m.img, summary: m.desc, status: m.status, risk: m.risk, targetModule: m.id })} className="cursor-pointer">
+                                <rect x={cx - 64} y={cy - 16} width="128" height="32" rx="9" fill="#0f2342" stroke="#38bdf8" strokeWidth="1.1" />
+                                <text x={cx} y={cy + 3} textAnchor="middle" fill="#e2e8f0" fontSize="9.5" fontWeight="bold">{m.num}. {m.name.replace('AI ', '').slice(0, 17)}</text>
+                              </g>
+                            </g>
+                          );
+                        })}
+                        <g onClick={() => setActiveModule('risk_chain')} className="cursor-pointer">
+                          <circle cx="440" cy="115" r="42" fill="#0284c7" stroke="#bae6fd" strokeWidth="2" />
+                          <text x="440" y="111" textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="bold">SAFETY</text>
+                          <text x="440" y="124" textAnchor="middle" fill="#e0f2fe" fontSize="8.5">RISK CORE</text>
+                        </g>
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    {MODULES_12.filter(m => `${m.name} ${m.desc}`.toLowerCase().includes(searchQ.toLowerCase())).map(m => (
+                      <div key={m.id} className={`glass-panel card-hover rounded-2xl overflow-hidden flex flex-col border-l-4 ${m.color}`}>
+                        <div onClick={() => openDetailModal({ type: 'module_summary', moduleId: m.id, title: `${m.num}. ${m.name}`, img: m.img, summary: m.desc, status: m.status, risk: m.risk, targetModule: m.id })} className="relative h-36 cursor-pointer overflow-hidden group">
+                          <img src={m.img} onError={e => { e.target.src = FALLBACK_IMG; }} alt={m.name} loading="lazy" className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/30 to-transparent p-3 flex flex-col justify-between">
+                            <div className="flex justify-between items-center text-[10px] font-bold"><span className="px-2 py-0.5 rounded bg-navy-950/80 text-sky-300">MODULE {m.num}</span><span className="px-2 py-0.5 rounded bg-amber-500/90 text-navy-950">{m.risk}</span></div>
+                            <div className="text-white font-bold text-sm leading-tight">{m.name}</div>
+                          </div>
+                        </div>
+                        <div className="p-3.5 flex-1 flex flex-col justify-between space-y-3 text-xs">
+                          <p className="text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">{m.desc}</p>
+                          <div className="space-y-2">
+                            <div className="text-[10px] font-semibold text-emerald-500 dark:text-emerald-400">● {m.status}</div>
+                            <div className="flex gap-2">
+                              <button onClick={() => openDetailModal({ type: 'module_summary', moduleId: m.id, title: `${m.num}. ${m.name}`, img: m.img, summary: m.desc, status: m.status, risk: m.risk, targetModule: m.id })} className="btn-smooth flex-1 py-1.5 rounded-xl bg-slate-200/80 dark:bg-navy-900 font-semibold text-[11px]">View Details</button>
+                              <button onClick={() => setActiveModule(m.id)} className="btn-smooth flex-1 py-1.5 rounded-xl bg-sky-600 text-white font-semibold text-[11px]">Open Module →</button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {activeModule === 'weather_shield' && (
+                <div className="space-y-4">
+                  <div className="relative rounded-2xl overflow-hidden border border-sky-400/30 min-h-[280px] text-white">
+                    <img src={SW_IMAGES.weather_shield} onError={e => { e.target.src = FALLBACK_IMG; }} alt="Storm Airport" className="absolute inset-0 w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/45 to-slate-900/50" />
+                    <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-slate-900/70 to-transparent animate-cloud-drift pointer-events-none" />
+                    <AtmosphericCanvas mode="rain" enabled={settings.animationsEnabled} />
+                    <div className="absolute top-4 right-4 w-24 h-24 rounded-full border border-emerald-400/50 bg-navy-950/70 overflow-hidden hidden sm:flex items-center justify-center"><div className="w-full h-0.5 bg-gradient-to-r from-transparent to-emerald-400 animate-radar" /><span className="absolute text-[9px] text-emerald-300 font-mono bottom-1">RADAR LIVE</span></div>
+                    <div className="relative z-20 p-5 flex flex-col justify-between min-h-[280px]">
+                      <div><span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-navy-950 text-[10px] font-bold">01 • AI WEATHER SHIELD (METAR / TAF / RADAR)</span><h3 className="text-xl font-extrabold mt-1">Severe Weather & Low-Visibility Protection</h3></div>
+                      <div className="flex flex-wrap gap-2.5 mt-6 text-xs">
+                        <button onClick={() => openDetailModal({ type: 'weather', moduleId: 'weather_shield', title: `Aircraft VY 102 — ${curWx.condition} Advisory`, img: SW_IMAGES.weather_shield, summary: `VY 102 experiencing ${curWx.condition} (Visibility ${curWx.visibility}km). Recommended CAT-III Gate B5.`, data: curWx })} className="btn-smooth px-3.5 py-2 rounded-xl bg-amber-500 text-navy-950 font-bold flex items-center gap-1.5"><Icon name="plane" className="w-4 h-4" /> Aircraft VY 102 (Delayed +30m)</button>
+                        <button onClick={() => openDetailModal({ type: 'weather', moduleId: 'weather_shield', title: 'Runway 09R/27L Wet Braking Area', img: SW_IMAGES.wet_runway, summary: `Rainfall ${curWx.rainfall}mm/hr creating wet surface braking limits. Crosswind ${curWx.windSpeed} km/h.`, data: curWx })} className="btn-smooth px-3.5 py-2 rounded-xl bg-sky-600/90 text-white font-bold">Runway 09R Wet Surface Area</button>
+                        <button onClick={() => openDetailModal({ type: 'weather', moduleId: 'weather_shield', title: 'Weather Sensor Inconsistency Alert (RVR #1 vs #2)', img: SW_IMAGES.tower, summary: 'RVR #1 reads 350m while stale RVR #2 reads 1,200m (14m old). Human verification required.', data: curWx })} className="btn-smooth px-3.5 py-2 rounded-xl bg-rose-600/90 text-white font-bold animate-pulse">⚠ Sensor Inconsistency Warning</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="grid md:grid-cols-3 gap-4 text-xs">
+                    <div className="glass-panel rounded-2xl p-4 space-y-2"><div className="font-bold text-sm">METAR / TAF & Accuracy Limits</div><div className="p-2.5 rounded-xl bg-slate-100/70 dark:bg-navy-900/80 font-mono text-[11px]">METAR VOHS 211200Z 25018KT 1000 R09R/0350 +RA BKN008 26/25 Q1006</div><div className="text-amber-400 font-semibold">Forecast valid +3h (±20% convective uncertainty).</div></div>
+                    <div className="glass-panel rounded-2xl p-4 space-y-2"><div className="font-bold text-sm">Capacity Impact Simulator</div><div>Arrival Rate: <b>{Math.round(42 * (wxCapFactor / 100))} mvts/hr</b> ({wxCapFactor}%)</div><input type="range" min="35" max="100" value={wxCapFactor} onChange={e => setWxCapFactor(+e.target.value)} className="w-full" /><div className="text-emerald-400">Preventive Rec: Enforce 150s spacing & covered T2 gates.</div></div>
+                    <div className="glass-panel rounded-2xl p-4"><ChartCanvas type="line" height={135} animDuration={chartAnimDur} data={{ labels: weatherRecords.slice(0, 7).map(w => w.time), datasets: [{ label: 'Rain mm', data: weatherRecords.slice(0, 7).map(w => w.rainfall), borderColor: '#38BDF8' }] }} /></div>
+                  </div>
+                </div>
+              )}
+
+              {activeModule === 'health_passport' && (
+                <div className="space-y-4">
+                  <div className="glass-panel rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3 text-xs">
+                    <div><div className="text-sm font-bold">02 • Aircraft Digital Health Passport (NASA C-MAPSS / Synthetic Telemetry)</div><div className="text-rose-400 font-semibold">Safety Policy: Flags anomalies for qualified AME review only — cannot independently certify airworthiness.</div></div>
+                    <select value={selectedAcId} onChange={e => setSelectedAcId(e.target.value)} className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-navy-900 font-bold">{aircraftPassports.map(a => <option key={a.id} value={a.id}>{a.id} — {a.model}</option>)}</select>
+                  </div>
+                  <div className="grid lg:grid-cols-12 gap-4">
+                    <div className="lg:col-span-6 relative rounded-2xl overflow-hidden border border-sky-400/25 min-h-[280px] text-white">
+                      <img src={SW_IMAGES.health_passport} onError={e => { e.target.src = FALLBACK_IMG; }} alt="Hangar Maintenance" className="absolute inset-0 w-full h-full object-cover" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/45 to-transparent p-4 flex flex-col justify-between">
+                        <div className="flex justify-between items-center text-xs"><span className="px-2.5 py-1 rounded-full bg-navy-950/80 font-bold">{acPassport.id} • {acPassport.cycles} Cycles</span><span className="px-2.5 py-1 rounded-full bg-amber-500 text-navy-950 font-bold">{acPassport.status}</span></div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">{Object.entries(acPassport.components).map(([key, c]) => <button key={key} onClick={() => { setSelectedCompKey(key); openDetailModal({ type: 'component', moduleId: 'health_passport', title: `${acPassport.id}: ${c.name}`, img: SW_IMAGES.health_passport, summary: c.anomaly, data: c }); }} className={`btn-smooth p-2 rounded-xl border text-left ${selectedCompKey === key ? 'bg-sky-600/90 border-white' : c.health < 88 ? 'bg-amber-500/25 border-amber-400' : 'bg-navy-950/80 border-sky-400/30'}`}><div className="font-bold truncate">{c.name.split('(')[0]}</div><div>Health: <b>{c.health}%</b></div></button>)}</div>
+                      </div>
+                    </div>
+                    <div className="lg:col-span-6 glass-panel rounded-2xl p-4 space-y-2.5 text-xs">
+                      <div className="flex justify-between font-bold text-sm"><span>{acComp.name}</span><span className={acComp.health < 88 ? 'text-amber-400' : 'text-emerald-400'}>{acComp.health}% Health</span></div>
+                      <div className="p-2.5 rounded-xl bg-amber-500/15 text-amber-300"><b>AI Anomaly Detection:</b> {acComp.anomaly}</div>
+                      <div className="grid grid-cols-2 gap-2"><div className="p-2 rounded-xl bg-slate-100/70 dark:bg-navy-900/80"><b>Sensor Trust:</b> {acComp.sensorTrust}</div><div className="p-2 rounded-xl bg-slate-100/70 dark:bg-navy-900/80"><b>Last Check:</b> {acComp.lastCheck}</div><div className="p-2 rounded-xl bg-slate-100/70 dark:bg-navy-900/80"><b>Replaced Part:</b> {acComp.replacement}</div><div className="p-2 rounded-xl bg-slate-100/70 dark:bg-navy-900/80"><b>Outstanding:</b> {acComp.outstanding}</div></div>
+                      <div className="p-2.5 rounded-xl bg-sky-500/15"><b>Recommended Engineering Review:</b> {acComp.action}</div>
+                      <button onClick={() => { logActivity(`Flagged ${acPassport.id} ${acComp.name} for AME review`); notify('Flagged for Qualified Engineering Review.'); }} className="btn-smooth w-full py-2 rounded-xl bg-amber-600 text-white font-bold">Flag Component for Qualified Engineering Review</button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeModule === 'human_comm' && (
+                <div className="space-y-4">
+                  <div className="relative rounded-2xl overflow-hidden border border-purple-400/25 min-h-[170px] text-white">
+                    <img src={SW_IMAGES.human_comm} onError={e => { e.target.src = FALLBACK_IMG; }} alt="ATC Operations" className="absolute inset-0 w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-950/75 to-transparent p-5 flex flex-col justify-between">
+                      <div><span className="px-2.5 py-0.5 rounded-full bg-purple-600 text-[10px] font-bold">03 • AI HUMAN ERROR & COMMUNICATION GUARDIAN</span><h3 className="text-lg font-bold mt-1">ATC, Pilot & Dispatch Verification Center</h3><p className="text-xs text-rose-300">Safety Policy: AI never issues or overrides ATC instructions/clearances. Staff privacy protected.</p></div>
+                      <div className="flex flex-wrap gap-2 text-[11px]">{['ATC Tower', 'Flight Deck', 'Airline Dispatch', 'Ramp Control'].map(d => <span key={d} className="px-2.5 py-1 rounded-full bg-sky-500/25 border border-sky-400/40">{d} ↔ Synced</span>)}</div>
+                    </div>
+                  </div>
+                  <div className="grid lg:grid-cols-12 gap-4 text-xs">
+                    <div className="lg:col-span-7 glass-panel rounded-2xl p-4 space-y-2.5">
+                      <div className="font-bold text-sm">Communication Transcript Analyzer (Click to Inspect)</div>
+                      {commLogs.map(c => (
+                        <div key={c.id} onClick={() => openDetailModal({ type: 'comm', moduleId: 'human_comm', title: `${c.id}: ${c.channel}`, img: SW_IMAGES.human_comm, summary: `"${c.transcript}" — ${c.issue}`, data: c })} className={`cursor-pointer p-3 rounded-xl border-l-4 bg-slate-100/70 dark:bg-navy-900/80 flex justify-between items-center gap-2 ${c.verified ? 'border-l-emerald-500' : 'border-l-amber-500'}`}>
+                          <div><div className="font-bold">{c.channel} ({c.time})</div><div className="text-slate-400">{c.transcript}</div><div className={c.verified ? 'text-emerald-400' : 'text-amber-400'}>{c.issue}</div></div>
+                          <button onClick={(e) => { e.stopPropagation(); setCommLogs(p => p.map(x => x.id === c.id ? { ...x, verified: true, issue: 'Human Verified ✓' } : x)); notify(`Verified ${c.id}`); }} className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-semibold shrink-0">{c.verified ? 'Verified ✓' : 'Verify'}</button>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="lg:col-span-5 glass-panel rounded-2xl p-4 space-y-3">
+                      <div className="font-bold text-sm">Digital Shift Handover & Confidential Near-Miss</div>
+                      {handoverChecklist.map(h => <button key={h.id} onClick={() => setHandoverChecklist(p => p.map(x => x.id === h.id ? { ...x, done: !x.done } : x))} className="w-full text-left p-2 rounded-xl bg-slate-100/70 dark:bg-navy-900/80 flex justify-between gap-2"><span>{h.item}</span><span className={h.done ? 'text-emerald-400 font-bold' : 'text-amber-400'}>{h.done ? 'Done ✓' : 'Open'}</span></button>)}
+                      <form onSubmit={e => { e.preventDefault(); if (!newNearMiss.trim()) return; setNearMissReports(p => [{ id: `NM-${Date.now().toString().slice(-2)}`, date: 'Just now', summary: newNearMiss }, ...p]); setNewNearMiss(''); notify('Confidential near-miss logged.'); }} className="flex gap-1.5 pt-1"><input value={newNearMiss} onChange={e => setNewNearMiss(e.target.value)} placeholder="Submit confidential near-miss..." className="flex-1 p-2 rounded-xl bg-slate-100 dark:bg-navy-900" /><button className="px-3 py-2 rounded-xl bg-purple-600 text-white font-semibold">Log</button></form>
+                      <div className="text-[11px] text-slate-400">Latest: {nearMissReports[0]?.summary}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeModule === 'runway_safety' && (
+                <div className="space-y-4">
+                  <div className="glass-panel rounded-2xl p-4 flex flex-wrap justify-between items-center gap-2 text-xs">
+                    <div><div className="text-sm font-bold">04 • Airport Surface Safety Digital Twin (ASDE-X / ASSC Conceptual Reference)</div><div className="text-rose-400 font-semibold">Advisory Only — Does NOT independently control aircraft or surface vehicles.</div></div>
+                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0"><button onClick={() => setSurfaceZoom(z => Math.max(1, +(z - 0.15).toFixed(2)))} className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-navy-800 font-bold">Zoom -</button><span className="font-mono">{Math.round(surfaceZoom * 100)}%</span><button onClick={() => setSurfaceZoom(z => Math.min(1.45, +(z + 0.15).toFixed(2)))} className="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold">Zoom +</button></div>
+                  </div>
+                  <div className="relative rounded-2xl overflow-hidden border border-sky-400/30 h-80 bg-navy-950 text-white">
+                    <div style={{ transform: `scale(${surfaceZoom})`, transformOrigin: 'center center' }} className="w-full h-full relative transition-transform duration-300">
+                      <img src={SW_IMAGES.runway_safety} onError={e => { e.target.src = FALLBACK_IMG; }} alt="Aerial Airport" className="absolute inset-0 w-full h-full object-cover opacity-45" />
+                      <div className="absolute inset-0 bg-navy-950/55" />
+                      <button onClick={() => openDetailModal({ type: 'surface', moduleId: 'runway_safety', title: 'Runway 09R/27L Surface Condition', img: SW_IMAGES.wet_runway, summary: groundConflicts[1].note, data: groundConflicts[1] })} className="absolute inset-x-8 top-12 h-11 rounded-xl bg-slate-800/90 border border-sky-400/40 flex items-center justify-between px-4 text-xs font-mono hover:border-amber-400"><span>RWY 09R / 27L (Wet — Active)</span><span className="text-amber-300">Inspect Runway</span></button>
+                      <button onClick={() => openDetailModal({ type: 'surface', moduleId: 'runway_safety', title: 'Simulated ADS-B Track: VY 102 Taxiing', img: SW_IMAGES.runway_safety, summary: 'VY 102 taxiing toward Gate B5 via Taxiway Bravo. Speed 14 kts.', data: flights[0] })} className="btn-smooth absolute px-3 py-1 rounded-full bg-amber-500 text-navy-950 text-[11px] font-bold shadow-lg animate-surface-a flex items-center gap-1"><Icon name="plane" className="w-3.5 h-3.5" /> VY 102</button>
+                      <button onClick={() => openDetailModal({ type: 'surface', moduleId: 'runway_safety', title: 'Ground Tug #4 — Conflict Highlighted', img: SW_IMAGES.ground_ops, summary: groundConflicts[0].note, data: groundConflicts[0] })} className="btn-smooth absolute px-3 py-1 rounded-full bg-rose-600 text-white text-[11px] font-bold shadow-lg animate-surface-b animate-pulse">⚠ Baggage Tug #4 (Proximity)</button>
+                      <div className="absolute bottom-3 inset-x-4 flex flex-wrap gap-2">{gates.slice(0, 6).map(g => <button key={g.id} onClick={() => openDetailModal({ type: 'surface', moduleId: 'runway_safety', title: `Gate ${g.gateNumber} (${g.terminal})`, img: SW_IMAGES.widebody, summary: `Status: ${g.status} • Assigned: ${g.assignedFlight || 'Standby'}`, data: g })} className={`px-2.5 py-1 rounded-lg text-[10px] font-bold ${g.status === 'Occupied' ? 'bg-rose-600/85' : 'bg-emerald-600/85'}`}>Gate {g.gateNumber}</button>)}</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeModule === 'risk_chain' && (
+                <div className="space-y-4">
+                  <div className="glass-panel rounded-2xl p-4 flex flex-wrap justify-between items-center gap-2 text-xs">
+                    <div><div className="text-sm font-bold">05 • AI Combined Risk Chain Prediction Engine (7 Categories)</div><div className="text-amber-400 font-semibold">Disclaimer: Unvalidated combined risk links are advisory only — NOT accident probabilities.</div></div>
+                    <div className="flex gap-1.5">{['Detection', 'Analysis', 'Review', 'Recovery'].map(st => <button key={st} onClick={() => setRiskStage(st)} className={`px-2.5 py-1 rounded-lg font-semibold ${riskStage === st ? 'bg-sky-600 text-white' : 'bg-slate-200 dark:bg-navy-800'}`}>{st}</button>)}</div>
+                  </div>
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">{riskChainNodes.map(n => <button key={n.id} onClick={() => openDetailModal({ type: 'risk_node', moduleId: 'risk_chain', title: `Risk Chain: ${n.cat}`, img: SW_IMAGES.risk_chain, summary: `Stage: ${riskStage} • Confidence: ${n.confidence}. Linked: ${n.linked.join(', ')}`, data: n })} className="glass-panel card-hover btn-smooth text-left rounded-2xl p-3.5 space-y-1.5 border-l-4 border-l-orange-500"><div className="flex justify-between font-bold"><span>{n.cat}</span><span className={n.level === 'High' ? 'text-rose-400' : 'text-amber-400'}>{n.level}</span></div><div className="text-[11px] text-slate-400">{n.factors[0]}</div><div className="text-[10px] text-sky-400">Links → {n.linked.join(', ')}</div></button>)}</div>
+                </div>
+              )}
+
+              {activeModule === 'safety_memory' && (
+                <div className="space-y-4">
+                  <div className="glass-panel rounded-2xl p-4 text-xs"><div className="text-sm font-bold">06 • Aircraft Digital Safety Memory Repository</div><div className="text-slate-400">Distinguishes confirmed investigation findings, anonymized near-miss reports, and preliminary/unresolved hypotheses.</div></div>
+                  <div className="grid md:grid-cols-3 gap-4 text-xs">{safetyMemories.map(m => <div key={m.id} onClick={() => openDetailModal({ type: 'memory', moduleId: 'safety_memory', title: `${m.id}: ${m.title}`, img: SW_IMAGES.safety_memory, summary: `${m.findings} — Lesson: ${m.recommendations}`, data: m })} className="glass-panel card-hover cursor-pointer rounded-2xl p-4 space-y-2 border-l-4 border-l-indigo-500"><div className="flex justify-between font-bold"><span className="text-sky-400">{m.year} • {m.id}</span><span className="text-emerald-400">{m.matchScore}</span></div><div className="font-bold text-sm">{m.title}</div><div className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 inline-block text-[10px] font-bold">{m.status}</div><p className="text-slate-400">{m.findings}</p><div className="text-[10px] text-slate-400">Source: {m.source}</div></div>)}</div>
+                </div>
+              )}
+
+              {activeModule === 'virtual_inspector' && (
+                <div className="grid lg:grid-cols-12 gap-4 text-xs">
+                  <div className="lg:col-span-5 relative rounded-2xl overflow-hidden border border-cyan-400/25 min-h-[260px] text-white">
+                    <img src={SW_IMAGES.virtual_inspector} onError={e => { e.target.src = FALLBACK_IMG; }} alt="Technician Inspection" className="absolute inset-0 w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/40 to-transparent p-4 flex flex-col justify-end space-y-1"><span className="px-2 py-0.5 rounded bg-cyan-600 self-start text-[10px] font-bold">07 • VIRTUAL SAFETY INSPECTOR (CV RESEARCH DEMO)</span><div className="font-bold text-base">Hangar Digital Inspection & Audit</div><p className="text-sky-200">Qualified human AME review is mandatory before operational clearance.</p></div>
+                  </div>
+                  <div className="lg:col-span-7 glass-panel rounded-2xl p-4 space-y-2.5">{inspections.map(ins => <div key={ins.id} onClick={() => openDetailModal({ type: 'inspector', moduleId: 'virtual_inspector', title: ins.area, img: SW_IMAGES.virtual_inspector, summary: `${ins.cvDemo}. Missing/Inconsistent Info: ${ins.missingData}`, data: ins })} className="cursor-pointer p-3 rounded-xl bg-slate-100/70 dark:bg-navy-900/80 flex justify-between items-center gap-2"><div><div className="font-bold">{ins.area}</div><div className="text-sky-400">{ins.cvDemo}</div>{ins.missingData !== 'None' && <div className="text-rose-400">⚠ {ins.missingData}</div>}</div><button onClick={e => { e.stopPropagation(); setInspections(p => p.map(x => x.id === ins.id ? { ...x, done: !x.done } : x)); notify(`Updated ${ins.id}`); }} className={`px-3 py-1.5 rounded-lg font-bold text-white shrink-0 ${ins.done ? 'bg-emerald-600' : 'bg-amber-600'}`}>{ins.done ? 'Cleared ✓' : 'AME Sign-Off'}</button></div>)}</div>
+                </div>
+              )}
+
+              {activeModule === 'shift_guardian' && (
+                <div className="space-y-4 text-xs">
+                  <div className="relative rounded-2xl overflow-hidden border border-teal-400/25 min-h-[155px] text-white"><img src={SW_IMAGES.shift_guardian} onError={e => { e.target.src = FALLBACK_IMG; }} alt="Operations Team Briefing" className="absolute inset-0 w-full h-full object-cover" /><div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-950/75 to-transparent p-5 flex flex-col justify-end"><span className="px-2.5 py-0.5 rounded bg-teal-600 self-start text-[10px] font-bold">08 • SMART SHIFT GUARDIAN (FRMS & PRIVACY SAFE)</span><div className="text-lg font-bold mt-1">Workforce Coverage, Fatigue Windows & Handover Oversight</div></div></div>
+                  <div className="grid md:grid-cols-2 gap-3.5">{shifts.map(s => <button key={s.id} onClick={() => openDetailModal({ type: 'shift', moduleId: 'shift_guardian', title: s.role, img: SW_IMAGES.shift_guardian, summary: `Coverage: ${s.assigned}/${s.required} (${s.coverage}). Conflict: ${s.conflict}. Alt: ${s.alt}`, data: s })} className="glass-panel card-hover btn-smooth text-left rounded-2xl p-4 space-y-1.5 border-l-4 border-l-teal-500"><div className="flex justify-between font-bold"><span className="text-sm">{s.role}</span><span className={s.assigned < s.required ? 'text-rose-400' : 'text-emerald-400'}>{s.assigned}/{s.required} • {s.coverage}</span></div><div className="text-amber-400">{s.conflict}</div><div className="text-slate-400">Alt: {s.alt}</div></button>)}</div>
+                </div>
+              )}
+
+              {activeModule === 'sensor_trust' && (
+                <div className="space-y-4 text-xs">
+                  <div className="glass-panel rounded-2xl p-4 border-l-4 border-l-rose-500 flex flex-wrap justify-between items-center gap-2"><div><div className="text-sm font-bold text-rose-400">09 • AI Sensor Trust Engine — Manual Fallback Lock Active</div><div>RVR #2 is stale/inconsistent (48% trust). Automated recommendations relying on RVR #2 are blocked until human sensor review.</div></div><button onClick={() => { setSensors(p => p.map(s => ({ ...s, trust: Math.max(s.trust, 94), issue: 'None' }))); notify('Sensors verified & recalibrated.'); }} className="px-3.5 py-2 rounded-xl bg-sky-600 text-white font-bold">Verify & Calibrate Sensors</button></div>
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3.5">{sensors.map(s => <button key={s.id} onClick={() => openDetailModal({ type: 'sensor', moduleId: 'sensor_trust', title: s.name, img: SW_IMAGES.sensor_trust, summary: `Origin: ${s.origin} (${s.updated}). Reading: ${s.reading}. Concern: ${s.issue}`, data: s })} className={`glass-panel card-hover btn-smooth text-left rounded-2xl p-4 space-y-1.5 border-l-4 ${s.trust < 70 ? 'border-l-rose-500' : 'border-l-emerald-500'}`}><div className="flex justify-between font-bold"><span>{s.name}</span><span className={s.trust < 70 ? 'text-rose-400' : 'text-emerald-400'}>{s.trust}% Trust</span></div><div className="font-mono text-sky-400">{s.reading} • {s.updated}</div><div className="text-slate-400">{s.issue}</div></button>)}</div>
+                </div>
+              )}
+
+              {activeModule === 'second_opinion' && (
+                <div className="space-y-4 text-xs">
+                  <div className="glass-panel rounded-2xl p-4"><div><div className="text-sm font-bold">10 • AI Second Opinion Validation Center</div><div className="text-slate-400">Evaluates AI recovery plans against operational constraints & requires authorized human approval.</div></div></div>
+                  <div className="grid md:grid-cols-2 gap-4">{recoveryPlans.map(p => <div key={p.id} onClick={() => openDetailModal({ type: 'plan', moduleId: 'second_opinion', title: `Second Opinion Review: ${p.id}`, img: SW_IMAGES.second_opinion, summary: `${p.summary} Constraint: ${p.limitations}`, data: p })} className="glass-panel card-hover cursor-pointer rounded-2xl p-4 space-y-2 border-l-4 border-l-violet-500"><div className="flex justify-between font-bold"><span className="text-sky-400">{p.id} • {p.disruptionType}</span><span className={p.status === 'Approved' ? 'text-emerald-400' : 'text-amber-400'}>{p.status}</span></div><div className="font-bold text-sm">{p.title}</div><div className="p-2 rounded-xl bg-amber-500/15 text-amber-300"><b>Constraint Check:</b> {p.limitations} (Sensor Trust Check: RVR #2 excluded)</div><div className="flex gap-2 pt-1"><button onClick={e => { e.stopPropagation(); approveOrRejectPlan(p, 'Approved'); }} className="flex-1 py-1.5 rounded-xl bg-emerald-600 text-white font-bold">Approve</button><button onClick={e => { e.stopPropagation(); approveOrRejectPlan(p, 'Rejected'); }} className="flex-1 py-1.5 rounded-xl bg-rose-600 text-white font-bold">Reject</button></div></div>)}</div>
+                  <div className="glass-panel rounded-2xl p-4 space-y-1.5"><div className="font-bold">Decision & Override Audit History</div>{overrideHistory.map(o => <div key={o.id} className="p-2 rounded-xl bg-slate-100/70 dark:bg-navy-900/80 flex justify-between"><span><b>{o.actor}</b> on {o.plan}: {o.decision}</span><span className="text-slate-400">{o.time}</span></div>)}</div>
+                </div>
+              )}
+
+              {activeModule === 'safety_simulator' && (
+                <div className="grid lg:grid-cols-12 gap-4 text-xs">
+                  <div className="lg:col-span-5 glass-panel rounded-2xl p-4 space-y-3">
+                    <div className="flex justify-between items-center"><span className="text-sm font-bold">11 • What-If Safety Simulator</span><span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">SIMULATED ONLY</span></div>
+                    <select value={simScenario} onChange={e => setSimScenario(e.target.value)} className="w-full p-2.5 rounded-xl bg-slate-100 dark:bg-navy-900 font-semibold">{SAFETY_SCENARIOS.map(sc => <option key={sc.id} value={sc.id}>{sc.label}</option>)}</select>
+                    <div>Severity / Intensity: <b>{simSeverity}%</b><input type="range" min="15" max="100" value={simSeverity} onChange={e => setSimSeverity(+e.target.value)} className="w-full" /></div>
+                    <div>Staffing Reduction: <b>{simStaffShortage}%</b><input type="range" min="0" max="50" value={simStaffShortage} onChange={e => setSimStaffShortage(+e.target.value)} className="w-full" /></div>
+                    <div className="p-3 rounded-xl bg-sky-500/15 space-y-1"><div>Est. Recovery Duration: <b>{Math.round(25 + simSeverity * 0.55 + simStaffShortage * 0.7)} mins</b></div><div>Resources Required: <b>{Math.max(2, Math.round(simSeverity / 22))} Reserve Teams & Covered Gates</b></div></div>
+                    <button onClick={() => openDetailModal({ type: 'simulator', moduleId: 'safety_simulator', title: `Simulated Scenario: ${SAFETY_SCENARIOS.find(x => x.id === simScenario)?.label}`, img: SW_IMAGES.safety_simulator, summary: `Hypothetical severity ${simSeverity}%, staff gap ${simStaffShortage}%. No real airport operations affected.` })} className="btn-smooth w-full py-2 rounded-xl bg-emerald-600 text-white font-bold">Inspect Before vs After Analytics</button>
+                  </div>
+                  <div className="lg:col-span-7 glass-panel rounded-2xl p-4 space-y-3"><div className="font-bold text-sm">Interactive 3D Digital Twin Scenario Preview (Simulated)</div><MiniSafetyTwin3D scenario={simScenario} animationsEnabled={settings.animationsEnabled} /></div>
+                </div>
+              )}
+
+              {activeModule === 'emergency_coord' && (
+                <div className="space-y-4 text-xs">
+                  <div className="relative rounded-2xl overflow-hidden border border-rose-500/30 min-h-[165px] text-white"><img src={SW_IMAGES.emergency_coord} onError={e => { e.target.src = FALLBACK_IMG; }} alt="Airport Fire Rescue" className="absolute inset-0 w-full h-full object-cover" /><div className="absolute inset-0 bg-gradient-to-r from-navy-950/95 via-navy-950/75 to-transparent p-5 flex flex-col justify-end"><span className="px-2.5 py-0.5 rounded bg-rose-600 self-start text-[10px] font-bold">12 • SMART EMERGENCY & CONTINUITY COORDINATION</span><div className="text-lg font-bold mt-1">ARFF, Medical & EOC Continuity Standby</div><div className="text-amber-300">Policy: Does not independently activate emergency equipment or override command structures.</div></div></div>
+                  <div className="grid lg:grid-cols-2 gap-4">
+                    <div className="glass-panel rounded-2xl p-4 space-y-2.5"><div className="font-bold text-sm">Response Units & Acknowledgments</div>{emergencyUnits.map(u => <div key={u.id} onClick={() => openDetailModal({ type: 'emergency', moduleId: 'emergency_coord', title: u.name, img: SW_IMAGES.emergency_coord, summary: `Department: ${u.dept} • Crew: ${u.personnel} • Status: ${u.status}`, data: u })} className="cursor-pointer p-3 rounded-xl bg-slate-100/70 dark:bg-navy-900/80 flex justify-between items-center"><div><div className="font-bold">{u.name}</div><div className="text-slate-400">{u.dept} • {u.personnel}</div></div><button onClick={e => { e.stopPropagation(); setEmergencyUnits(p => p.map(x => x.id === u.id ? { ...x, ack: true, status: 'Acknowledged ✓' } : x)); setEmergencyLog(p => [{ id: `EL-${Date.now()}`, time: 'Just now', msg: `${u.dept} acknowledged standby.` }, ...p]); notify(`Acknowledged ${u.dept}`); }} className={`px-3 py-1 rounded-lg font-bold text-white ${u.ack ? 'bg-emerald-600' : 'bg-amber-600'}`}>{u.ack ? 'Acked ✓' : 'Acknowledge'}</button></div>)}</div>
+                    <div className="glass-panel rounded-2xl p-4 space-y-2.5"><div className="font-bold text-sm">Approved Continuity Checklist & Log</div>{emergencyProcedures.map(ep => <button key={ep.id} onClick={() => setEmergencyProcedures(p => p.map(x => x.id === ep.id ? { ...x, done: !x.done } : x))} className="w-full text-left p-2.5 rounded-xl bg-slate-100/70 dark:bg-navy-900/80 flex justify-between"><span>{ep.step}</span><span className={ep.done ? 'text-emerald-400 font-bold' : 'text-amber-400'}>{ep.done ? 'Done ✓' : 'Pending'}</span></button>)}<div className="pt-2 space-y-1 text-[11px] text-slate-400">{emergencyLog.slice(0, 3).map(l => <div key={l.id}>• [{l.time}] {l.msg}</div>)}</div></div>
+                  </div>
+                </div>
+              )}
+
+              {activeModule === 'ops_financials' && (
+                <div className="grid lg:grid-cols-12 gap-4 text-xs">
+                  <div className="lg:col-span-6 glass-panel rounded-2xl p-4 space-y-3"><div className="font-bold text-sm">Terminal Congestion Hotspots (Click to Inspect)</div><div className="grid sm:grid-cols-2 gap-2.5">{congestionZones.map(z => <button key={z.id} onClick={() => openDetailModal({ type: 'zone', title: z.name, img: SW_IMAGES.ground_ops, summary: `Occupancy ${z.occupancy}% (${z.paxCount} pax), Wait ${z.waitMins}m. Rec: ${z.solution}`, data: z })} className="card-hover btn-smooth text-left p-3 rounded-xl bg-slate-100/70 dark:bg-navy-900/80 border-l-4 border-l-amber-500"><div className="font-bold">{z.name} ({z.occupancy}%)</div><div className="text-slate-400">{z.paxCount} pax • Wait {z.waitMins}m</div></button>)}</div></div>
+                  <div className="lg:col-span-6 glass-panel rounded-2xl p-4 space-y-3"><div className="flex justify-between font-bold text-sm"><span>Disruption Cost vs AI Savings</span><span className="text-emerald-400">${financialData.savings.toLocaleString()} Saved</span></div><div className="grid sm:grid-cols-2 gap-2.5">{financialData.categories.map(c => <button key={c.name} onClick={() => openDetailModal({ type: 'finance', title: c.name, img: SW_IMAGES.risk_chain, summary: `${c.formula} — Est. AI Savings: $${c.savings.toLocaleString()}`, data: c })} className="card-hover btn-smooth text-left p-3 rounded-xl bg-slate-100/70 dark:bg-navy-900/80"><div className="font-bold">{c.name}</div><div className="text-amber-400 font-extrabold">${c.amount.toLocaleString()}</div></button>)}</div></div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* CENTERED ANIMATED MODAL WITH IMAGE + DETAILS + LIVE GRAPH */}
+          {modal && (
+            <div onClick={() => setModal(null)} className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+              <div onClick={e => e.stopPropagation()} className="w-full max-w-3xl max-h-[88vh] glass-panel rounded-2xl p-5 sm:p-6 overflow-y-auto space-y-4 text-xs animate-modal shadow-2xl border border-sky-400/30">
+                <div className="flex justify-between items-center border-b border-slate-300/30 dark:border-slate-700 pb-3">
+                  <div><div className="text-[10px] uppercase tracking-wider text-sky-400 font-bold">Strength Within • Centered Safety Inspector</div><h3 className="text-base font-bold">{modal.title}</h3></div>
+                  <button onClick={() => setModal(null)} className="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-navy-800"><Icon name="x" /></button>
+                </div>
+                <div className="grid md:grid-cols-2 gap-4 items-start">
+                  <div className="space-y-3">
+                    <div className="relative h-44 rounded-xl overflow-hidden border border-sky-400/25 animate-img-focus">
+                      <img src={modal.img || SW_IMAGES.risk_chain} onError={e => { e.target.src = FALLBACK_IMG; }} alt={modal.title} className="w-full h-full object-cover" />
+                      <div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-navy-950/90 to-transparent text-white text-[11px] font-semibold">Simulated Aviation Telemetry & Visual Record</div>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-100/75 dark:bg-navy-900/85 space-y-1.5 leading-relaxed">
+                      <div><b>Operational Summary:</b> {modal.summary}</div>
+                      {modal.status && <div><b>Status:</b> <span className="text-emerald-400 font-bold">{modal.status}</span></div>}
+                      {modal.risk && <div><b>Indicator:</b> <span className="text-amber-400 font-bold">{modal.risk}</span></div>}
+                    </div>
+                    {modal.targetModule && <button onClick={() => { setActiveModule(modal.targetModule); setModal(null); }} className="btn-smooth w-full py-2 rounded-xl bg-sky-600 text-white font-bold">Open Full Interactive Module →</button>}
+                    {modal.type === 'zone' && <button onClick={() => { setCongestionZones(p => p.map(z => z.id === modal.data.id ? { ...z, occupancy: Math.max(40, z.occupancy - 14), waitMins: Math.max(6, z.waitMins - 8) } : z)); notify('Standby counters deployed.'); setModal(null); }} className="btn-smooth w-full py-2 rounded-xl bg-emerald-600 text-white font-bold">Deploy Standby Counters</button>}
+                    {modal.type === 'plan' && <div className="flex gap-2"><button onClick={() => approveOrRejectPlan(modal.data, 'Approved')} className="btn-smooth flex-1 py-2 rounded-xl bg-emerald-600 text-white font-bold">Approve Plan</button><button onClick={() => approveOrRejectPlan(modal.data, 'Rejected')} className="btn-smooth flex-1 py-2 rounded-xl bg-rose-600 text-white font-bold">Reject</button></div>}
+                  </div>
+                  <ModalGraphDetails item={modal} />
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
