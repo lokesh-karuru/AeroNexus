@@ -131,9 +131,10 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
+const host = '0.0.0.0';
 const port = Number(process.env.PORT) || 3000;
-server.listen(port, '127.0.0.1', () => {
-  console.log(`AeroNexus running at http://127.0.0.1:${port} (auth mode: ${supabaseActive ? 'supabase' : 'local sqlite'})`);
+server.listen(port, host, () => {
+  console.log(`AeroNexus listening on ${host}:${port} (auth mode: ${supabaseActive ? 'supabase' : 'local sqlite'})`);
   if (localStore && !localStore.hasAdmin()) {
     console.warn('[admin] No administrator account exists yet. Run "npm run admin:create <email> <password>" to create one.');
   }
