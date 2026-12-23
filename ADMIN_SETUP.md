@@ -47,3 +47,21 @@ Live Supabase database, MFA, suspension, and cross-account RLS tests require you
 ## Render SQLite persistence
 
 Render services have ephemeral filesystems unless a persistent disk is attached. Attach a Render disk mounted at `/var/data` and set `AUTH_DB_PATH=/var/data/aeronexus.db`; ensure only one service instance writes this SQLite file. Keep `NODE_ENV=production` so session cookies include Secure. Set `APP_ORIGIN=https://YOUR-RENDER-SERVICE.onrender.com` to the exact deployed origin (no trailing slash). If APP_ORIGIN is unset, the backend derives expected origin from the Host header and Render X-Forwarded-Proto. No CORS is needed because frontend API calls use same-origin relative paths.
+
+## Render local-SQLite administrator initialization
+
+The local SQLite authentication store creates its schema before administrator initialization. At startup it reads the Render environment variables below and creates an administrator only when that database contains no administrator. Passwords are bcrypt-hashed. If an administrator already exists, startup leaves that account and password unchanged.
+
+Set these in the existing Render web service's **Environment** settings, then save and deploy:
+
+| Variable | Value |
+| --- | --- |
+| `ADMIN_EMAIL` | Email address for the first administrator. |
+| `ADMIN_PASSWORD` | A private, strong password (at least 6 characters under the current local-demo validation). Enter it only in Render's secret environment-variable field, never in chat or source control. |
+| `NODE_ENV` | `production` to mark HTTPS session cookies Secure. |
+
+Render provides `PORT`. Do not commit `ADMIN_*` values. The app uses the same SQLite store for initialization and admin login. If `AUTH_DB_PATH` is unset, the database is `data/aeronexus.db` under the application directory. Startup logs only the initialization status and never the password.
+
+The free web service can run this SQLite implementation without a paid disk, but its filesystem is ephemeral. On a fresh instance the administrator can be recreated from the environment values; user accounts, audit records, and database changes can be lost after a restart, redeploy, or instance replacement. The app does not reset a database it can see. Durable account data requires an external persistent database (such as the already-supported Supabase mode) or persistent storage. Supabase needs its own project credentials.
+
+The admin login page remains `/admin/login`; successful admin authentication redirects to `/admin/dashboard`. Signed-out and normal-user requests to protected admin routes remain denied.

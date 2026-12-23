@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { createLocalAuthStore, MIN_PASSWORD_LENGTH } = require('../auth/local-store.cjs');
 const { createAdminHandler, isSameOriginJsonPost } = require('../admin/handler.cjs');
 
@@ -314,4 +317,63 @@ test('same-origin JSON auth accepts Render HTTPS forwarded origin and rejects cr
 test('admin environment bootstrap creates the first admin with hashed credentials', () => {
  const store=createLocalAuthStore({dbPath:':memory:',env:{ADMIN_EMAIL:'first-admin@example.test',ADMIN_PASSWORD:'first-secret'}});
  try { assert.equal(store.hasAdmin(),true); const admin=store.login({email:'first-admin@example.test',password:'first-secret',requireAdmin:true}); assert.equal(admin.user.role,'admin'); store.revokeSession(admin.session.token); } finally {store.close();}
+});
+
+test('production-mode environment bootstrap, admin login, protected dashboard, and no-overwrite behavior', async t => {
+ const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aeronexus-admin-'));
+ const dbPath = path.join(tempDir, 'auth.sqlite');
+ let store;
+ const originalNodeEnv = process.env.NODE_ENV;
+ process.env.NODE_ENV = 'production';
+ t.after(() => {
+  if (originalNodeEnv === undefined) delete process.env.NODE_ENV;
+  else process.env.NODE_ENV = originalNodeEnv;
+  if (store) store.close();
+  fs.rmSync(tempDir, { recursive: true, force: true });
+ });
+
+ store = createLocalAuthStore({
+  dbPath,
+  env: { ADMIN_EMAIL: 'render-admin@example.test', ADMIN_PASSWORD: 'secure-local-test-6' },
+ });
+ assert.equal(store.adminInitialization.status, 'created');
+ const base = await startTestServer(t, createAdminHandler(undefined, { localStore: store }));
+ let response = await fetch(base + '/admin/login');
+ assert.equal(response.status, 200);
+ response = await fetch(base + '/admin/login', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    Origin: base.replace('http://', 'https://'),
+    'X-Forwarded-Proto': 'https',
+   },
+  body: JSON.stringify({ email: 'render-admin@example.test', password: 'secure-local-test-6' }),
+ });
+ assert.equal(response.status, 200);
+ assert.equal((await response.json()).ok, true);
+ const cookie = response.headers.get('set-cookie');
+ assert.match(cookie, /HttpOnly; SameSite=Strict; Path=\/admin;.*; Secure/);
+ const adminCookie = cookie.split(';')[0];
+ assert.equal((await fetch(base + '/admin/dashboard', { headers: { Cookie: adminCookie } })).status, 200);
+ assert.equal((await fetch(base + '/admin/dashboard')).status, 404);
+
+ // A later process opening the same database must keep the existing admin credentials.
+ const secondStore = createLocalAuthStore({
+  dbPath,
+  env: { ADMIN_EMAIL: 'replacement@example.test', ADMIN_PASSWORD: 'replacement-secret' },
+ });
+ try {
+  assert.equal(secondStore.adminInitialization.status, 'already_exists');
+  assert.equal(secondStore.hasAdmin(), true);
+  assert.throws(() => secondStore.login({
+   email: 'replacement@example.test', password: 'replacement-secret', requireAdmin: true,
+  }), err => err.code === 'invalid_credentials');
+  const existing = secondStore.login({
+   email: 'render-admin@example.test', password: 'secure-local-test-6', requireAdmin: true,
+  });
+  assert.equal(existing.user.role, 'admin');
+  secondStore.revokeSession(existing.session.token);
+ } finally {
+  secondStore.close();
+ }
 });

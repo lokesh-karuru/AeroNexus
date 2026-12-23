@@ -515,20 +515,21 @@ function createLocalAuthStore({ dbPath, env = process.env } = {}) {
   }
 
   function seedAdminFromEnv() {
-    // Provision from Render secrets only when the persistent database has no admin.
+    // Provision from Render secrets only when the selected database has no admin.
     // Never promote or reset an account on later deploys.
-    if (stmts.countAdmins.get().count > 0) return;
-    if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD) {
-      try {
-        createOrPromoteAdmin({
+    if (stmts.countAdmins.get().count > 0) return { status: 'already_exists' };
+    if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD) return { status: 'configuration_missing' };
+    try {
+      createOrPromoteAdmin({
           email: env.ADMIN_EMAIL,
           password: env.ADMIN_PASSWORD,
           fullName: env.ADMIN_NAME || 'System Administrator',
-          updatePassword: false,
-        });
-      } catch (err) {
-        console.error('[auth] Failed to seed admin from environment:', err.message);
-      }
+        updatePassword: false,
+      });
+      return { status: 'created' };
+    } catch (err) {
+      console.error('[auth] Admin initialization failed:', err.code || 'configuration_error');
+      return { status: 'failed' };
     }
   }
 
@@ -622,9 +623,10 @@ function createLocalAuthStore({ dbPath, env = process.env } = {}) {
     return stmts.countAdmins.get().count > 0;
   }
 
-  seedAdminFromEnv();
+  const adminInitialization = seedAdminFromEnv();
 
   return {
+    adminInitialization,
     MIN_PASSWORD_LENGTH,
     dbPath: resolvedPath,
     register,

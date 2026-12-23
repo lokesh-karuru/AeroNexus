@@ -135,7 +135,11 @@ const host = '0.0.0.0';
 const port = Number(process.env.PORT) || 3000;
 server.listen(port, host, () => {
   console.log(`AeroNexus listening on ${host}:${port} (auth mode: ${supabaseActive ? 'supabase' : 'local sqlite'})`);
-  if (localStore && !localStore.hasAdmin()) {
-    console.warn('[admin] No administrator account exists yet. Run "npm run admin:create <email> <password>" to create one.');
+  if (localStore) {
+    const status = localStore.adminInitialization.status;
+    if (status === 'created') console.info('[admin] Administrator initialized from environment.');
+    else if (status === 'already_exists') console.info('[admin] Existing administrator found; credentials were left unchanged.');
+    else if (status === 'configuration_missing') console.warn('[admin] No administrator exists; set ADMIN_EMAIL and ADMIN_PASSWORD to initialize one.');
+    else console.error('[admin] Administrator initialization failed; check environment values and database permissions.');
   }
 });
