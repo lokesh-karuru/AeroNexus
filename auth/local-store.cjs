@@ -515,6 +515,9 @@ function createLocalAuthStore({ dbPath, env = process.env } = {}) {
   }
 
   function seedAdminFromEnv() {
+    // Provision from Render secrets only when the persistent database has no admin.
+    // Never promote or reset an account on later deploys.
+    if (stmts.countAdmins.get().count > 0) return;
     if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD) {
       try {
         createOrPromoteAdmin({

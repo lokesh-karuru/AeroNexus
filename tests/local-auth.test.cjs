@@ -309,3 +309,9 @@ test('same-origin JSON auth accepts Render HTTPS forwarded origin and rejects cr
  assert.equal(isSameOriginJsonPost({...base,headers:{...base.headers,origin:'https://attacker.example'}}),false);
  assert.equal(isSameOriginJsonPost({...base,headers:{...base.headers,origin:'http://aeronexus.onrender.com'}}),false);
 });
+
+
+test('admin environment bootstrap creates the first admin with hashed credentials', () => {
+ const store=createLocalAuthStore({dbPath:':memory:',env:{ADMIN_EMAIL:'first-admin@example.test',ADMIN_PASSWORD:'first-secret'}});
+ try { assert.equal(store.hasAdmin(),true); const admin=store.login({email:'first-admin@example.test',password:'first-secret',requireAdmin:true}); assert.equal(admin.user.role,'admin'); store.revokeSession(admin.session.token); } finally {store.close();}
+});
