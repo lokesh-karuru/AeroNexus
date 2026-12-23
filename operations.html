@@ -264,9 +264,7 @@
     };
 
     function App() {
-      const VALID_PAGES = new Set(['dashboard','flights','disruptions','recovery','simulator','gates','weather','prediction','digital_twin','passengers','resources','chatbot','alerts','decision','reports','profile','settings','strengthwithin']);
-      const requestedPage = new URLSearchParams(location.search).get('page');
-      const [darkMode, setDarkMode] = useState(true), [user, setUser] = useState(null), [authView, setAuthView] = useState('loading'), [activePage, setActivePage] = useState(VALID_PAGES.has(requestedPage) ? requestedPage : 'dashboard'), [sidebarOpen, setSidebarOpen] = useState(false), [logoutModalOpen, setLogoutModalOpen] = useState(false);
+      const [darkMode, setDarkMode] = useState(true), [user, setUser] = useState(null), [authView, setAuthView] = useState('loading'), [activePage, setActivePage] = useState('home'), [sidebarOpen, setSidebarOpen] = useState(false), [logoutModalOpen, setLogoutModalOpen] = useState(false);
       const initial = useMemo(() => createInitialData(false), []);
       const [flights, setFlights] = useState(initial.flights), [gates, setGates] = useState(initial.gates), [disruptions, setDisruptions] = useState(initial.disruptions), [passengers, setPassengers] = useState(initial.passengers);
       const [resources, setResources] = useState(initial.resources), [weatherRecords, setWeatherRecords] = useState(initial.weatherRecords), [recoveryPlans, setRecoveryPlans] = useState(initial.recoveryPlans), [alerts, setAlerts] = useState(initial.alerts), [incidentLedger, setIncidentLedger] = useState(initial.incidentLedger);
@@ -364,7 +362,7 @@
           subscription = c.auth.onAuthStateChange((event, session) => {
             if (event === 'PASSWORD_RECOVERY') { setAuthView('recovery'); if (session) setTimeout(() => applyUser(session), 0); return; }
             if (event === 'SIGNED_OUT') { setUser(null); setConsoleNav(null); setAuthView('login'); return; }
-            if (session) { setTimeout(() => applyUser(session), 0); setAuthView(v => v === 'recovery' ? v : 'app'); }
+            if (session) { if (event === 'SIGNED_IN') setActivePage('home'); setTimeout(() => applyUser(session), 0); setAuthView(v => v === 'recovery' ? v : 'app'); }
             else if (event === 'INITIAL_SESSION') setAuthView(v => v === 'recovery' ? v : 'login');
           }).data.subscription;
         }).catch(e => { if (!cancelled) { setAuthError(e.message); setAuthView('login'); } });
@@ -380,7 +378,7 @@
           await fetch('/api/session/logout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});
           setUser(null);
           setConsoleNav(null);
-          setActivePage('dashboard');
+          setActivePage('home');
           setAuthError('');
           setAuthView('login');
         } catch (err) {
@@ -388,13 +386,9 @@
         }
       };
       if (authView === 'loading' || (authView === 'app' && !user)) return <div className="min-h-screen bg-navy-950 text-white flex items-center justify-center">Loading session…</div>;
-      if (['login','register','forgot','recovery'].includes(authView)) return <Authentication client={client} view={authView} setView={setAuthView} configError={authError} onClearError={() => setAuthError('')} onAuthenticated={() => { setAuthError(''); setAuthView('app'); }} />;
+      if (['login','register','forgot','recovery'].includes(authView)) return <Authentication client={client} view={authView} setView={setAuthView} configError={authError} onClearError={() => setAuthError('')} onAuthenticated={() => { setAuthError(''); setActivePage('home'); setAuthView('app'); }} />;
 
-      if (authView === 'landing') {
-        return (
-          <div className="min-h-screen relative text-white flex flex-col overflow-x-hidden">
-            <PhotorealisticBackdrop sectionKey="home" weatherMode={activeWeatherCond} animationsEnabled={settings.animationsEnabled} />
-            <nav className="relative z-20 max-w-7xl mx-auto w-full px-6 py-4 flex items-center justify-between"><a href="/" aria-label="SkyElite home"><AeroNexusLogo size="lg" /></a><div className="flex items-center gap-3"><button onClick={() => setAuthView('login')} className="btn-smooth px-4 py-2 rounded-lg text-sm font-medium border border-sky-400/40 bg-navy-900/60">Login</button><button onClick={() => setAuthView('register')} className="btn-smooth px-4 py-2 rounded-lg text-sm font-medium bg-sky-500">Register</button><button onClick={() => { if (!user) { setAuthView('login'); return; } setAuthView('app'); setActivePage('dashboard'); }} className="btn-smooth px-4 py-2 rounded-lg text-sm font-semibold bg-purple-600">Operations Centre</button></div></nav>
+      const homeContent = (
             <section className="relative z-10 flex-1 flex items-center max-w-7xl mx-auto w-full px-6 py-10">
               <div className="grid lg:grid-cols-12 gap-8 items-center w-full">
                 <div className="lg:col-span-7 space-y-5 animate-enter">
@@ -413,9 +407,7 @@
                 </div>
               </div>
             </section>
-          </div>
-        );
-      }
+      );
 
       const SIDEBAR_ITEMS = [
         { id: 'home', label: 'Home', icon: 'home' }, { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' }, { id: 'flights', label: 'Flight Management', icon: 'plane' },
@@ -428,7 +420,7 @@
         { id: 'profile', label: 'Profile', icon: 'users' }, { id: 'logout', label: 'Logout', icon: 'logout' }
       ];
 
-      const handleMenuClick = (id) => { setSidebarOpen(false); if (id === 'home') { setAuthView('landing'); return; } if (id === 'logout') { setLogoutModalOpen(true); return; } setActivePage(id); };
+      const handleMenuClick = (id) => { setSidebarOpen(false); if (id === 'logout') { setLogoutModalOpen(true); return; } setActivePage(id); };
       const chartAnimDur = settings.animationsEnabled ? 450 : 0;
       const backdropWeather = (activePage === 'disruptions' || activePage === 'weather') ? (activeWeatherCond === 'clear' ? 'rain' : activeWeatherCond) : (activeWeatherCond === 'fog' ? 'fog' : 'clear');
 
@@ -484,6 +476,7 @@
             )}
 
             <main key={activePage} className="flex-1 p-4 lg:p-6 space-y-6 animate-enter">
+              {activePage === 'home' && homeContent}
               {activePage === 'dashboard' && <DashboardPage stats={stats} flights={flights} disruptions={disruptions} weatherRecords={weatherRecords} recoveryPlans={recoveryPlans} setActivePage={setActivePage} darkMode={darkMode} chartAnimDur={chartAnimDur} />}
               {activePage === 'flights' && <FlightManagementPage flights={flights} setFlights={setFlights} gates={gates} globalSearch={globalSearch} notify={notify} logActivity={logActivity} />}
               {activePage === 'disruptions' && <DisruptionDetectionPage disruptions={disruptions} setDisruptions={setDisruptions} setAlerts={setAlerts} setActivePage={setActivePage} notify={notify} logActivity={logActivity} />}
