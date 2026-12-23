@@ -42,3 +42,8 @@ After configuring the real project, test with one normal and one administrator a
 7. Verify logout, expired sessions, token refresh, HTTPS cookie flags and cross-origin POST rejection.
 
 Live Supabase database, MFA, suspension, and cross-account RLS tests require your project credentials; they cannot be validated against an unconfigured project.
+
+
+## Render SQLite persistence
+
+Render services have ephemeral filesystems unless a persistent disk is attached. Attach a Render disk mounted at `/var/data` and set `AUTH_DB_PATH=/var/data/aeronexus.db`; ensure only one service instance writes this SQLite file. Keep `NODE_ENV=production` so session cookies include Secure. Set `APP_ORIGIN=https://YOUR-RENDER-SERVICE.onrender.com` to the exact deployed origin (no trailing slash). If APP_ORIGIN is unset, the backend derives expected origin from the Host header and Render X-Forwarded-Proto. No CORS is needed because frontend API calls use same-origin relative paths.

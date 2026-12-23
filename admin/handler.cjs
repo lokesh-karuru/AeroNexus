@@ -55,9 +55,19 @@ function checkRateLimit(map, key, limit = 60, windowMs = 60000) {
   return entry.count <= limit;
 }
 
+function expectedOrigin(req) {
+  if (process.env.APP_ORIGIN) return process.env.APP_ORIGIN.replace(/\/$/, '');
+  const host = String(req.headers.host || '');
+  if (!host || /[\s,\/@]/.test(host)) return '';
+  // Render terminates TLS at its proxy and forwards this value to the Node service.
+  // Only trust the first validated scheme token; never accept an arbitrary Origin.
+  const forwarded = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const scheme = forwarded === 'https' ? 'https' : forwarded === 'http' ? 'http' : (process.env.NODE_ENV === 'production' ? 'https' : 'http');
+  return scheme + '://' + host;
+}
+
 function isSameOriginJsonPost(req) {
-  const expected = process.env.APP_ORIGIN || `http://${req.headers.host}`;
-  return req.headers.origin === expected && String(req.headers['content-type'] || '').startsWith('application/json');
+  return req.headers.origin === expectedOrigin(req) && String(req.headers['content-type'] || '').startsWith('application/json');
 }
 
 function setSecurityHeaders(res) {
@@ -124,6 +134,7 @@ function createLocalHandler(localStore) {
         res.setHeader('Set-Cookie', formatCookie('aero_user', result.session.token, { path: '/', maxAge: result.session.maxAgeSec }));
         json(res, { user: result.user }, 201);
       } catch (err) {
+        console.error('[auth] Registration failed:', err.code || 'unknown', err.message);
         json(res, { error: err.message || 'Registration failed.', code: err.code || 'unknown' }, err.status || 400);
       }
       return true;
@@ -146,6 +157,7 @@ function createLocalHandler(localStore) {
         res.setHeader('Set-Cookie', formatCookie('aero_user', result.session.token, { path: '/', maxAge: result.session.maxAgeSec }));
         json(res, { user: result.user });
       } catch (err) {
+        console.warn('[auth] Login failed:', err.code || 'unknown');
         json(res, { error: err.message || 'Sign-in failed.', code: err.code || 'unknown' }, err.status || 401);
       }
       return true;
@@ -643,4 +655,4 @@ function createAdminHandler(access, options = {}) {
   };
 }
 
-module.exports = { createAdminHandler, createLocalHandler };
+module.exports = { createAdminHandler, createLocalHandler, expectedOrigin, isSameOriginJsonPost };

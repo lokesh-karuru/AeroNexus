@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { createLocalAuthStore, MIN_PASSWORD_LENGTH } = require('../auth/local-store.cjs');
-const { createAdminHandler } = require('../admin/handler.cjs');
+const { createAdminHandler, isSameOriginJsonPost } = require('../admin/handler.cjs');
 
 async function startTestServer(t, handler) {
   const server = http.createServer(async (req, res) => {
@@ -301,4 +301,11 @@ test('Supabase mode /api/session/logout is reachable and clears aero_user cookie
   });
   assert.equal(r.status, 200);
   assert.match(r.headers.get('set-cookie'), /aero_user=;.*Max-Age=0/);
+});
+
+test('same-origin JSON auth accepts Render HTTPS forwarded origin and rejects cross-origin requests', () => {
+ const base={method:'POST',headers:{host:'aeronexus.onrender.com',origin:'https://aeronexus.onrender.com','x-forwarded-proto':'https','content-type':'application/json'}};
+ assert.equal(isSameOriginJsonPost(base),true);
+ assert.equal(isSameOriginJsonPost({...base,headers:{...base.headers,origin:'https://attacker.example'}}),false);
+ assert.equal(isSameOriginJsonPost({...base,headers:{...base.headers,origin:'http://aeronexus.onrender.com'}}),false);
 });
